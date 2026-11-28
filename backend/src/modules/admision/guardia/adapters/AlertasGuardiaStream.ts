@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import type { IEventBus } from '../../../../shared/domain/events/IEventBus';
 import { DomainEvents } from '../../../../shared/domain/events/DomainEvents';
-import { BadRequestError } from '../../../../shared/errors';
+import { ForbiddenError } from '../../../../shared/errors';
+import { profesionalIdObjetivo } from '../../../../shared/http/actor';
+import { esAdministrador } from '../../../../shared/http/auth';
 import { SseChannel } from '../../../../shared/infrastructure/sse/SseChannel';
 
 /** Si viene, el monitor solo recibe alertas dirigidas a ese médico. */
@@ -12,7 +14,7 @@ type FiltroMonitor = { profesionalId?: number };
  * (Server-Sent Events: sin dependencias extra, el front usa `EventSource`).
  *
  *   GET /guardia/alertas/stream                    -> monitor general de la guardia
- *   GET /guardia/alertas/stream?profesionalId=7    -> monitor del médico 7
+ *   GET /guardia/alertas/stream?profesionalId=me   -> mis alertas (también acepta mi propio id)
  *
  * Emite dos tipos de evento:
  *   - `riesgo_vital`:   triaje Código Rojo en la guardia (Admisión).
@@ -20,10 +22,14 @@ type FiltroMonitor = { profesionalId?: number };
  */
 export class AlertasGuardiaStream {
   private readonly canal = new SseChannel<FiltroMonitor>((req) => {
-    if (typeof req.query.profesionalId === 'string' && req.query.profesionalId) {
-      const profesionalId = Number(req.query.profesionalId);
-      if (!Number.isInteger(profesionalId) || profesionalId <= 0) {
-        throw new BadRequestError('profesionalId debe ser un entero positivo');
+    // Objeto escuchado: sin filtro = monitor general (roles asistenciales, validado en la ruta);
+    // con `profesionalId` solo se puede escuchar el propio (o `me`). Nunca el de otro médico
+    // (salvo el Administrador, que puede escuchar el de cualquiera).
+    const pedido = req.query.profesionalId;
+    if (typeof pedido === 'string' && pedido) {
+      const profesionalId = profesionalIdObjetivo(req, pedido);
+      if (!esAdministrador(req.user) && pedido !== 'me' && pedido !== String(profesionalId)) {
+        throw new ForbiddenError('No podés escuchar las alertas de otro profesional');
       }
       return { profesionalId };
     }

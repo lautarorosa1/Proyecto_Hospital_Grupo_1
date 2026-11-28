@@ -1,11 +1,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 
-import { getProfesionales } from '@/modules/admision/profesionales/services/profesionalService'
 import { useEventStream } from '@/shared/composables/useEventStream'
 import { mensajeError } from '@/shared/utils/formato'
 
 import {
+  obtenerMiProfesional,
   listarConsultorios,
   abrirConsultorio,
   obtenerOcupacion,
@@ -20,8 +20,6 @@ import {
   urlStreamConsultorios
 } from '../services/consultorioService'
 
-const CLAVE_PROFESIONAL = 'consultorio.profesionalId'
-
 const hoyLocal = () => {
   const d = new Date()
   const dos = (n) => String(n).padStart(2, '0')
@@ -29,8 +27,11 @@ const hoyLocal = () => {
 }
 
 // ---------- Estado ----------
-const profesionales = ref([])
-const profesionalId = ref(localStorage.getItem(CLAVE_PROFESIONAL) || '')
+// El profesional es SIEMPRE el vinculado a mi usuario (lo resuelve el backend desde el token)
+const profesional = ref(null)
+const profesionalId = computed(() => profesional.value?.id ?? '')
+const errorPerfil = ref('')
+const cargandoPerfil = ref(true)
 const fecha = ref(hoyLocal())
 
 const ocupacion = ref(null) // consultorio que el profesional ocupa ahora
@@ -63,9 +64,6 @@ const ICONOS = {
   RIESGO_VITAL: '🚨'
 }
 
-const profesional = computed(() =>
-  profesionales.value.find((p) => Number(p.id) === Number(profesionalId.value))
-)
 const consultoriosLibres = computed(() => consultorios.value.filter((c) => !c.ocupacion))
 const consultoriosOcupados = computed(() => consultorios.value.filter((c) => c.ocupacion))
 
@@ -78,12 +76,19 @@ const fechaHora = (iso) =>
   new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 
 // ---------- Carga ----------
-const cargarProfesionales = async () => {
+const cargarMiProfesional = async () => {
+  cargandoPerfil.value = true
+  errorPerfil.value = ''
   try {
-    const res = await getProfesionales({ estado: 'activo' })
-    profesionales.value = Array.isArray(res.data) ? res.data : res.data?.data || []
+    profesional.value = await obtenerMiProfesional()
   } catch (err) {
-    error.value = mensajeError(err, 'No se pudieron cargar los profesionales.')
+    profesional.value = null
+    errorPerfil.value =
+      err.response?.status === 403
+        ? 'Tu usuario no está vinculado a un profesional activo. Pedile a Administración que lo vincule.'
+        : mensajeError(err, 'No se pudo identificar al profesional.')
+  } finally {
+    cargandoPerfil.value = false
   }
 }
 
@@ -97,15 +102,15 @@ const cargarConsultorios = async () => {
 
 const cargarOcupacion = async () => {
   if (!profesionalId.value) return
-  ocupacion.value = await obtenerOcupacion(profesionalId.value)
+  ocupacion.value = await obtenerOcupacion()
   await cargarConsultorios()
 }
 
 const cargarTurnos = async () => {
   if (!profesionalId.value) return
   const [a, s] = await Promise.all([
-    obtenerAgenda(profesionalId.value, fecha.value),
-    obtenerSalaEspera(profesionalId.value, fecha.value)
+    obtenerAgenda(fecha.value),
+    obtenerSalaEspera(fecha.value)
   ])
   agenda.value = a
   salaEspera.value = s
@@ -113,7 +118,7 @@ const cargarTurnos = async () => {
 
 const cargarNotificaciones = async () => {
   if (!profesionalId.value) return
-  const r = await listarNotificaciones(profesionalId.value)
+  const r = await listarNotificaciones()
   notificaciones.value = r.notificaciones
   noLeidas.value = r.noLeidas
 }
@@ -153,7 +158,7 @@ const abrir = () =>
       error.value = 'Elegí un consultorio libre.'
       return
     }
-    const o = await abrirConsultorio(Number(profesionalId.value), Number(consultorioElegido.value))
+    const o = await abrirConsultorio(Number(consultorioElegido.value))
     mensaje.value = `Consultorio ${o.habitacion.numero} abierto. Ya podés atender pacientes.`
     consultorioElegido.value = ''
     await cargarOcupacion()
@@ -167,14 +172,14 @@ const cerrar = () =>
       )
       if (!sigue) return
     }
-    await cerrarConsultorio(Number(profesionalId.value))
+    await cerrarConsultorio()
     mensaje.value = 'Consultorio cerrado: quedó libre para otros profesionales.'
     await cargarOcupacion()
   }, 'No se pudo cerrar el consultorio.')
 
 const atender = (turno) =>
   ejecutar(async () => {
-    await atenderTurno(Number(profesionalId.value), turno.id)
+    await atenderTurno(turno.id)
     mensaje.value = `Atención de ${nombrePaciente(turno)} registrada.`
     await cargarTurnos()
   }, 'No se pudo registrar la atención.')
@@ -182,7 +187,7 @@ const atender = (turno) =>
 const leer = async (n) => {
   if (n.leida) return
   try {
-    await marcarLeida(Number(profesionalId.value), n.id)
+    await marcarLeida(n.id)
     n.leida = true
     noLeidas.value = Math.max(0, noLeidas.value - 1)
   } catch (err) {
@@ -192,7 +197,7 @@ const leer = async (n) => {
 
 const leerTodas = async () => {
   try {
-    await marcarTodasLeidas(Number(profesionalId.value))
+    await marcarTodasLeidas()
     notificaciones.value.forEach((n) => (n.leida = true))
     noLeidas.value = 0
   } catch (err) {
@@ -203,7 +208,7 @@ const leerTodas = async () => {
 // ---------- Tiempo real ----------
 // Cada aviso que llega (paciente en sala de espera, entreturno, cancelación...) actualiza la pantalla.
 const { conectado } = useEventStream(
-  computed(() => (profesionalId.value ? urlStreamProfesional(profesionalId.value) : null)),
+  computed(() => (profesionalId.value ? urlStreamProfesional() : null)),
   {
     notificacion: async (n) => {
       toast.value = n
@@ -220,9 +225,7 @@ const { conectado } = useEventStream(
 useEventStream(urlStreamConsultorios(), { consultorio_estado: cargarConsultorios })
 
 // ---------- Ciclo de vida ----------
-watch(profesionalId, (id) => {
-  if (id) localStorage.setItem(CLAVE_PROFESIONAL, id)
-  else localStorage.removeItem(CLAVE_PROFESIONAL)
+watch(profesionalId, () => {
   ocupacion.value = null
   agenda.value = { turnos: [], resumen: {} }
   salaEspera.value = []
@@ -238,12 +241,8 @@ watch(fecha, () => {
   })
 })
 
-onMounted(async () => {
-  await cargarProfesionales()
-  // si el profesional guardado ya no existe o está inactivo, se limpia la selección
-  if (profesionalId.value && !profesional.value) profesionalId.value = ''
-  else await cargarTodo()
-})
+// Al resolverse mi profesional, el `watch` de arriba carga ocupación, agenda y avisos
+onMounted(cargarMiProfesional)
 </script>
 
 <template>
@@ -265,25 +264,20 @@ onMounted(async () => {
           </p>
         </div>
 
-        <div class="flex flex-col gap-1">
-          <label class="text-xs font-medium text-gray-500">Profesional</label>
-          <select
-            v-model="profesionalId"
-            class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="">Seleccionar profesional…</option>
-            <option v-for="p in profesionales" :key="p.id" :value="p.id">
-              {{ nombreCompleto(p) }} ({{ p.tipoProfesional }})
-            </option>
-          </select>
+        <div v-if="profesional" class="flex flex-col gap-1">
+          <span class="text-xs font-medium text-gray-500">Profesional</span>
+          <span class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800">
+            {{ nombreCompleto(profesional) }} ({{ profesional.tipoProfesional }})
+          </span>
         </div>
       </header>
 
       <p
         v-if="!profesionalId"
-        class="rounded-xl bg-white p-10 text-center text-gray-500 shadow-sm"
+        class="rounded-xl bg-white p-10 text-center shadow-sm"
+        :class="errorPerfil ? 'text-red-600' : 'text-gray-500'"
       >
-        Elegí un profesional para ver su consultorio.
+        {{ cargandoPerfil ? 'Identificando al profesional…' : errorPerfil }}
       </p>
 
       <template v-else>

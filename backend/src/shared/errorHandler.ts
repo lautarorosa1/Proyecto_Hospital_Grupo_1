@@ -40,6 +40,11 @@ export function errorHandler(
     return res.status(err.status).json({ error: err.message });
   }
 
+  // Body más grande que el límite configurado (lo lanza express.json())
+  if ((err as { type?: string })?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'El cuerpo del pedido es demasiado grande' });
+  }
+
   // JSON mal formado en el body (lo lanza express.json())
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({ error: 'JSON inválido' });

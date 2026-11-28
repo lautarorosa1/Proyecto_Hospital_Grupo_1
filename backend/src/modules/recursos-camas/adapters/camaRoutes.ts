@@ -2,9 +2,19 @@ import { Router } from 'express';
 import {
   authenticateJWT,
   authorizeRoles,
-} from '../../iam/adapters/middlewares/authMiddleware';
+} from '../../../shared/http/auth';
 import { CamaController } from './CamaController';
 import { CamasStream } from './CamasStream';
+
+/** Roles que operan o consultan el mapa de camas (los mismos que la pantalla del front). */
+const ROLES_MAPA_CAMAS = [
+  'Administrador',
+  'Médico',
+  'Enfermero',
+  'Recepcionista',
+  'Administrativo',
+  'Maestranza',
+] as const;
 
 export function createCamaRoutes(
   camaController: CamaController,
@@ -12,8 +22,14 @@ export function createCamaRoutes(
 ): Router {
   const router = Router();
 
+  // El usuario que figura en el historial de cambios es el autenticado: todo exige sesión.
+  router.use(authenticateJWT);
+
   // Monitores en tiempo real: antes de "/:id"
-  if (camasStream) router.get('/eventos/stream', camasStream.suscribir);
+  // (ya autenticado por router.use) + rol que ve el mapa de camas
+  if (camasStream) {
+    router.get('/eventos/stream', authorizeRoles(...ROLES_MAPA_CAMAS), camasStream.suscribir);
+  }
 
   router.get('/', camaController.mapa);
   router.post('/', camaController.crear);
@@ -23,7 +39,6 @@ export function createCamaRoutes(
   // Ocupada → En limpieza manual: solo Administrador (el alta médica usa liberarPorAlta)
   router.post(
     '/:id/limpieza',
-    authenticateJWT,
     authorizeRoles('Administrador'),
     camaController.pasarAEnLimpieza,
   );

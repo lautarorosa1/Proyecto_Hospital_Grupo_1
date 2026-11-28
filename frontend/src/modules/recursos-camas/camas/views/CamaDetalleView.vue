@@ -104,7 +104,6 @@ import { getHabitaciones } from '../../habitaciones/services/habitacionService'
 import { listarInternaciones } from '@/modules/atencion-enfermeria/services/internacionService'
 import { getPacientes } from '@/modules/admision/pacientes/services/pacienteService'
 import { useEventStream } from '@/shared/composables/useEventStream'
-import { usuarioIdActual } from '@/shared/utils/formato'
 import { useAuthStore } from '@/stores/authStore'
 
 const route = useRoute()
@@ -171,8 +170,7 @@ const hacerAsignacion = async () => {
   }
   try {
     await asignarCama(cama.value.id, {
-      paciente_id: asignar.paciente_id,
-      usuario_id: usuarioIdActual()
+      paciente_id: asignar.paciente_id
     })
     ok.value = 'Cama asignada'
     await cargar()
@@ -222,9 +220,7 @@ const hacerLimpieza = async () => {
   error.value = ''
   ok.value = ''
   try {
-    await pasarALimpieza(cama.value.id, {
-      usuario_id: usuarioIdActual()
-    })
+    await pasarALimpieza(cama.value.id)
     ok.value = 'Cama en limpieza'
     await cargar()
   } catch (e) {
@@ -237,8 +233,7 @@ const hacerLiberar = async () => {
   ok.value = ''
   try {
     await cambiarEstadoCama(cama.value.id, {
-      estado: 'Libre',
-      usuario_id: usuarioIdActual()
+      estado: 'Libre'
     })
     ok.value = 'Cama libre'
     await cargar()
@@ -252,8 +247,7 @@ const hacerBloqueo = async () => {
   ok.value = ''
   try {
     await cambiarEstadoCama(cama.value.id, {
-      estado: 'Bloqueada',
-      usuario_id: usuarioIdActual()
+      estado: 'Bloqueada'
     })
     ok.value = 'Cama bloqueada'
     await cargar()

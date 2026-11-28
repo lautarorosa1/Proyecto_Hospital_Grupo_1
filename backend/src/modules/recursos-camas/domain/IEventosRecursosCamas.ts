@@ -4,14 +4,14 @@ export interface EventoCambioEstadoCama {
   cama_id: number;
   estado_anterior: EstadoCama;
   estado_nuevo: EstadoCama;
-  usuario_id: number;
+  usuario_id: string;
   fecha_cambio: string;
 }
 
 export interface EventoAsignacionCama {
   cama_id: number;
   paciente_id: number;
-  usuario_id: number;
+  usuario_id: string;
   fecha_asignacion: string;
 }
 

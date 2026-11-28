@@ -1,7 +1,7 @@
 import type { Alergia } from '../domain/Alergia';
 import type { IAlergiaRepository } from '../domain/IAlergiaRepository';
-import type { IPacienteRepository } from '../../admision/pacientes/domain/IPacienteRepository';
 import { BadRequestError, NotFoundError } from '../../../shared/errors';
+import type { IPacientesPort } from '../domain/ports';
 
 type DatosAlergia = Omit<Alergia, 'id' | 'fechaRegistro'>;
 
@@ -12,7 +12,7 @@ type ActualizarAlergia = Partial<
 export class AlergiaService {
  constructor(
   private readonly alergiaRepository: IAlergiaRepository,
-  private readonly pacienteRepository: IPacienteRepository
+  private readonly pacienteRepository: IPacientesPort
 ) {}
 
   async obtenerPorPaciente(pacienteId: number): Promise<Alergia[]> {

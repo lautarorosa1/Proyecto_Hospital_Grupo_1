@@ -33,14 +33,12 @@ const cantidadInsumo = ref(1)
 
 // Administración de dosis (ventana de confirmación)
 const medicacionDosis = ref(null)
-const enfermeroDosis = ref('')
 const programadaPara = ref('')
 const administrando = ref(false)
 const errorDosis = ref('')
 
 // Selecciones
 const internacionSeleccionada = ref('')
-const profesionalSeleccionado = ref('')
 
 // Datos del formulario
 const nombre = ref('')
@@ -184,10 +182,6 @@ async function guardarMedicacion() {
     return
   }
 
-  if (!profesionalSeleccionado.value) {
-    error.value = 'Seleccioná un profesional.'
-    return
-  }
 
   if (!nombre.value.trim()) {
     error.value = 'Ingresá el nombre del medicamento.'
@@ -221,7 +215,6 @@ async function guardarMedicacion() {
 
   const nuevaMedicacion = {
     internacionId: Number(internacionSeleccionada.value),
-    profesionalId: Number(profesionalSeleccionado.value),
     nombre: nombre.value.trim(),
     dosis: dosis.value.trim(),
     frecuencia: frecuencia.value.trim(),
@@ -375,7 +368,6 @@ function abrirDosis(medicacion) {
   errorDosis.value = ''
   medicacionDosis.value = medicacion
   programadaPara.value = ahoraLocal()
-  enfermeroDosis.value = enfermeros.value.length === 1 ? enfermeros.value[0].id : ''
 }
 
 function cerrarDosis() {
@@ -388,10 +380,6 @@ function cerrarDosis() {
 async function confirmarDosis() {
   errorDosis.value = ''
 
-  if (!enfermeroDosis.value) {
-    errorDosis.value = 'Seleccioná el enfermero que aplicó la dosis.'
-    return
-  }
   if (!programadaPara.value) {
     errorDosis.value = 'Indicá el horario programado de la dosis.'
     return
@@ -402,7 +390,6 @@ async function confirmarDosis() {
     const medicacion = medicacionDosis.value
     await administrarDosis({
       medicacionId: medicacion.id,
-      enfermeroId: Number(enfermeroDosis.value),
       programadaPara: new Date(programadaPara.value).toISOString()
     })
     mensaje.value = medicacion.insumoId
@@ -536,29 +523,8 @@ const medicacionesFiltradas = computed(() => {
           @submit.prevent="guardarMedicacion"
           class="space-y-5"
         >
-          <!-- Profesional -->
-          <div>
-            <label class="mb-2 block font-medium text-gray-700">
-              Profesional responsable
-            </label>
-
-            <select
-              v-model="profesionalSeleccionado"
-              class="w-full rounded-lg border border-gray-300 p-3"
-            >
-              <option value="">
-                Seleccionar profesional...
-              </option>
-
-              <option
-                v-for="profesional in profesionales"
-                :key="profesional.id"
-                :value="profesional.id"
-              >
-                {{ profesional.nombre }} {{ profesional.apellido }}
-              </option>
-            </select>
-          </div>
+          <!-- Profesional: el servidor registra al usuario autenticado -->
+          <p class="text-sm text-gray-500">Se registra a tu nombre (profesional autenticado).</p>
 
           <!-- Nombre y dosis -->
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -943,23 +909,7 @@ const medicacionesFiltradas = computed(() => {
         </p>
 
         <div class="space-y-4">
-          <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">
-              Enfermero que aplica la dosis
-            </label>
-            <select
-              v-model="enfermeroDosis"
-              class="w-full rounded-lg border border-gray-300 p-3"
-            >
-              <option value="">Seleccionar enfermero...</option>
-              <option v-for="enfermero in enfermeros" :key="enfermero.id" :value="enfermero.id">
-                {{ enfermero.nombre }} {{ enfermero.apellido }}
-              </option>
-            </select>
-            <p v-if="enfermeros.length === 0" class="mt-1 text-xs text-amber-600">
-              No hay enfermeros activos cargados.
-            </p>
-          </div>
+          <p class="text-sm text-gray-500">La dosis se registra a tu nombre (enfermero autenticado).</p>
 
           <div>
             <label class="mb-1 block text-sm font-medium text-gray-700">

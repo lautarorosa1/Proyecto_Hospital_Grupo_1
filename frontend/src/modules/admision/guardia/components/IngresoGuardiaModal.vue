@@ -44,16 +44,9 @@
         </router-link>
       </div>
 
-      <div class="mt-5 flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-gray-700">Enfermero que realiza el triaje</label>
-        <select v-model="datos.enfermeroId" :class="inputClass">
-          <option value="">Seleccione…</option>
-          <option v-for="e in enfermeros" :key="e.id" :value="e.id">
-            {{ nombreProfesional(e) }}
-          </option>
-        </select>
-        <p v-if="errores.enfermeroId" class="text-xs text-red-500">{{ errores.enfermeroId }}</p>
-      </div>
+      <p class="mt-5 text-sm text-gray-500">
+        El triaje se registra a tu nombre (enfermero autenticado).
+      </p>
 
       <div class="mt-5 flex flex-col gap-2">
         <label class="text-sm font-medium text-gray-700">Nivel de triaje</label>
@@ -190,7 +183,6 @@ const guardar = async () => {
     const observaciones = datos.observaciones.trim()
     const response = await registrarIngreso({
       pacienteId: datos.pacienteId,
-      enfermeroId: Number(datos.enfermeroId),
       nivelTriaje: datos.nivelTriaje,
       motivoConsulta: datos.motivoConsulta.trim(),
       ...(observaciones && { observaciones })

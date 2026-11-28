@@ -36,7 +36,6 @@ describe('IngresoGuardiaModal', () => {
     })
 
     await wrapper.get('ul button').trigger('click')
-    await wrapper.get('select').setValue('2')
     await wrapper.findAll('button').find((button) => button.text().includes('Riesgo Vital')).trigger('click')
     await wrapper.get('input[maxlength="500"]').setValue('Consulta de prueba')
     await wrapper.findAll('button').find((button) => button.text().includes('Registrar ingreso')).trigger('click')
@@ -44,7 +43,6 @@ describe('IngresoGuardiaModal', () => {
 
     expect(registrarIngreso).toHaveBeenCalledWith({
       pacienteId: 1,
-      enfermeroId: 2,
       nivelTriaje: 'rojo',
       motivoConsulta: 'Consulta de prueba'
     })

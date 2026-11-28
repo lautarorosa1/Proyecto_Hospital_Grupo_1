@@ -8,7 +8,7 @@ import {
   etiquetaTipoIngreso
 } from '@/modules/admision/ingresos-internacion/services/ingresoInternacionService'
 import { getMapaCamas, asignarCama } from '@/modules/recursos-camas/camas/services/camaService'
-import { mensajeError, usuarioIdActual } from '@/shared/utils/formato'
+import { mensajeError } from '@/shared/utils/formato'
 
 import {
   listarInternaciones,
@@ -216,8 +216,7 @@ const guardarInternacion = async () => {
     const datos = {
       pacienteId,
       tipoIngreso: formulario.value.tipoIngreso,
-      motivoIngreso: formulario.value.motivoIngreso.trim(),
-      usuarioId: usuarioIdActual()
+      motivoIngreso: formulario.value.motivoIngreso.trim()
     }
     if (formulario.value.diagnosticoInicial.trim()) {
       datos.diagnosticoInicial = formulario.value.diagnosticoInicial.trim()
@@ -262,7 +261,6 @@ const asignarCamaElegida = async () => {
   try {
     await asignarCama(cama.id, {
       paciente_id: Number(internacionDetalle.value.pacienteId),
-      usuario_id: usuarioIdActual(),
       version: cama.version
     })
     mensaje.value = `Cama ${cama.numero} asignada.`
@@ -292,7 +290,7 @@ const finalizarInternacion = async () => {
   errorDetalle.value = ''
   procesandoDetalle.value = true
   try {
-    await darDeAlta(internacion.id, usuarioIdActual())
+    await darDeAlta(internacion.id)
     mensaje.value = internacion.camaId
       ? 'Alta registrada. La cama pasó a limpieza.'
       : 'Alta registrada.'

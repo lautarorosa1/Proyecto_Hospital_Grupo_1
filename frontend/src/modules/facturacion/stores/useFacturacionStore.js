@@ -4,6 +4,15 @@ import { ref, computed } from 'vue';
 const API_URL = 'http://localhost:3000/api/facturacion';
 const PACIENTES_URL = 'http://localhost:3000/pacientes';
 
+// fetch con el token de la sesión: el backend responde 401 a las rutas protegidas
+// (p. ej. /pacientes) si falta el header Authorization.
+function authFetch(url, options = {}) {
+  const token = localStorage.getItem('token');
+  const headers = { ...(options.headers || {}) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(url, { ...options, headers });
+}
+
 export const useFacturacionStore = defineStore('facturacion', () => {
   // Estado reactivo
   const pacientes = ref([]);
@@ -28,7 +37,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
   // Acciones contra la API
   async function cargarPacientes() {
     try {
-      const resp = await fetch(PACIENTES_URL);
+      const resp = await authFetch(PACIENTES_URL);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al obtener la lista de pacientes.');
       pacientes.value = Array.isArray(data) ? data : (data.data || []);
@@ -41,7 +50,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/nomenclador`);
+      const resp = await authFetch(`${API_URL}/nomenclador`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al obtener el nomenclador.');
       nomenclador.value = data;
@@ -56,7 +65,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/nomenclador/${id}`);
+      const resp = await authFetch(`${API_URL}/nomenclador/${id}`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al obtener el detalle de la prestación.');
       return data;
@@ -72,7 +81,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/nomenclador`, {
+      const resp = await authFetch(`${API_URL}/nomenclador`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo, descripcion, precioBase }),
@@ -94,7 +103,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/nomenclador/${id}`, {
+      const resp = await authFetch(`${API_URL}/nomenclador/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo, descripcion, precioBase }),
@@ -119,7 +128,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/nomenclador/${id}`, {
+      const resp = await authFetch(`${API_URL}/nomenclador/${id}`, {
         method: 'DELETE',
       });
       const data = await resp.json();
@@ -138,7 +147,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/calcular`, {
+      const resp = await authFetch(`${API_URL}/calcular`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tipoCobertura, valorBase, copagoFijo, entidadNombre }),
@@ -159,7 +168,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/cargos`, {
+      const resp = await authFetch(`${API_URL}/cargos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -180,7 +189,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/cargos/${id}`);
+      const resp = await authFetch(`${API_URL}/cargos/${id}`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al obtener el detalle del cargo.');
       return data;
@@ -196,7 +205,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/cargos/${id}`, {
+      const resp = await authFetch(`${API_URL}/cargos/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -217,7 +226,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/cargos/${id}`, {
+      const resp = await authFetch(`${API_URL}/cargos/${id}`, {
         method: 'DELETE',
       });
       const data = await resp.json();
@@ -236,7 +245,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/pacientes/${pacienteId}/cuenta`);
+      const resp = await authFetch(`${API_URL}/pacientes/${pacienteId}/cuenta`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al consultar la cuenta del paciente.');
       cuentaActual.value = data;
@@ -252,7 +261,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/pacientes/${pacienteId}/liquidar`, {
+      const resp = await authFetch(`${API_URL}/pacientes/${pacienteId}/liquidar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nombrePaciente }),
@@ -274,7 +283,7 @@ export const useFacturacionStore = defineStore('facturacion', () => {
     cargando.value = true;
     error.value = null;
     try {
-      const resp = await fetch(`${API_URL}/facturas`);
+      const resp = await authFetch(`${API_URL}/facturas`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Error al cargar las facturas.');
       facturas.value = data;

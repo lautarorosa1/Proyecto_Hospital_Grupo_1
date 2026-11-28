@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { obtenerConfig } from '../../../config/env';
 import { IAuthService } from './IAuthService';
 import { IUsuarioRepository } from '../domain/IUsuarioRepository';
 import {
@@ -83,9 +84,8 @@ export class AuthService implements IAuthService {
   }
 
   private signToken(profile: UsuarioProfileDto): string {
-    const secret = process.env.JWT_SECRET || 'hospital_secret_dev_key';
-    const expiresIn = (process.env.JWT_EXPIRES_IN ||
-      '8h') as jwt.SignOptions['expiresIn'];
+    const { secret, expiresIn: vigencia } = obtenerConfig().jwt;
+    const expiresIn = vigencia as jwt.SignOptions['expiresIn'];
 
     return jwt.sign(
       {
@@ -95,7 +95,7 @@ export class AuthService implements IAuthService {
         permisos: profile.permisos,
       },
       secret,
-      { expiresIn },
+      { expiresIn, algorithm: 'HS256' },
     );
   }
 

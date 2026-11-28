@@ -1,13 +1,60 @@
 import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { obtenerConfig, origenPermitido } from './config/env';
 import { container } from './container';
 import { errorHandler } from './shared/errorHandler';
 
 export function createApp() {
+  const config = obtenerConfig();
   const app = express();
 
-  app.use(cors());
-  app.use(express.json());
+  // Detrás de un proxy/balanceador, para que req.ip (límites por IP) sea la del cliente real
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
+
+  // Cabeceras de seguridad (y quita X-Powered-By)
+  app.use(helmet());
+
+  // CORS: solo los orígenes de la allowlist. Autenticamos con Bearer (sin cookies):
+  // no se habilitan credenciales. Un origen no listado no recibe cabeceras CORS.
+  app.use(
+    cors({
+      origin: (origin, callback) => callback(null, origenPermitido(config.corsOrigins, origin)),
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      maxAge: 600,
+    }),
+  );
+
+  // Rate limiting. Los streams SSE tienen sus propios límites de conexiones.
+  const limiteError = (mensaje: string) => (_req: Request, res: Response) =>
+    res.status(429).json({ error: mensaje });
+  app.use(
+    rateLimit({
+      windowMs: config.rateLimit.windowMs,
+      limit: config.rateLimit.max,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      skip: (req) => req.path === '/health' || req.path.endsWith('/stream'),
+      handler: limiteError('Demasiados pedidos, intentá de nuevo en unos minutos'),
+    }),
+  );
+  // Fuerza bruta de credenciales: login y registro (el router IAM se monta en varios prefijos)
+  app.post(
+    /\/(login|register)$/,
+    rateLimit({
+      windowMs: config.rateLimit.windowMs,
+      limit: config.rateLimit.authMax,
+      skipSuccessfulRequests: true, // solo cuentan los intentos fallidos
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: limiteError('Demasiados intentos, intentá de nuevo en unos minutos'),
+    }),
+  );
+
+  // Límite de tamaño del body JSON (413 si se excede)
+  app.use(express.json({ limit: config.jsonLimit }));
   // Express 5 deja req.body en undefined si no llega un JSON: se normaliza
   app.use((req: Request, _res: Response, next: NextFunction) => {
     req.body ??= {};

@@ -1,5 +1,5 @@
 import type { IngresoGuardia } from './IngresoGuardia';
-import type { Paciente } from '../../pacientes/domain/Paciente';
+import type { PacienteDeGuardia } from './ports';
 
 /**
  * Puerto de notificaciones de la guardia. Admisión no sabe cómo llega la alerta
@@ -9,7 +9,7 @@ export interface IGuardiaNotificador {
   /** Ingresó un paciente con Riesgo Vital: alertar a los médicos indicados. */
   alertaRiesgoVital(
     ingreso: IngresoGuardia,
-    paciente: Paciente,
+    paciente: PacienteDeGuardia,
     medicosIds: number[],
   ): void | Promise<void>;
 }

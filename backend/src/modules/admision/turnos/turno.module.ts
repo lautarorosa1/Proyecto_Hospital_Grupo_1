@@ -12,28 +12,14 @@ import { TurnoService } from './application/TurnoService';
 import { TurnoController } from './adapters/TurnoController';
 import { createTurnoRoutes } from './adapters/turnoRoutes';
 
-// Dependencias de otros submódulos de admisión
-import { PacienteEntity } from '../pacientes/infrastructure/PacienteEntity';
-import { PacienteRepository } from '../pacientes/infrastructure/PacienteRepository';
-import { ProfesionalEntity } from '../profesionales/infrastructure/ProfesionalEntity';
-import { ProfesionalRepository } from '../profesionales/infrastructure/ProfesionalRepository';
-import { HorarioProfesionalEntity } from '../horarios/infrastructure/HorarioProfesionalEntity';
-import { HorarioRepository } from '../horarios/infrastructure/HorarioRepository';
+// Colaboradores de otros submódulos: solo a través de su fachada pública (`api`)
+import { pacienteModule } from '../pacientes/paciente.module';
+import { profesionalModule } from '../profesionales/profesional.module';
+import { horarioModule } from '../horarios/horario.module';
 
 const turnoRepository = new TurnoRepository(
   AppDataSource.getRepository(TurnoEntity),
 );
-const pacienteRepository = new PacienteRepository(
-  AppDataSource.getRepository(PacienteEntity),
-);
-const profesionalRepository = new ProfesionalRepository(
-  AppDataSource.getRepository(ProfesionalEntity),
-);
-
-const horarioRepository = new HorarioRepository(
-  AppDataSource.getRepository(HorarioProfesionalEntity),
-);
-
 const turnoNotificador = new TurnoNotificador(eventBus);
 const listaEsperaRepository = new ListaEsperaRepository(
   AppDataSource.getRepository(EsperaTurnoEntity),
@@ -45,9 +31,9 @@ const recepcionStream = new SseChannel();
 
 const turnoService = new TurnoService(
   turnoRepository,
-  profesionalRepository,
-  pacienteRepository,
-  horarioRepository,
+  profesionalModule.api,
+  pacienteModule.api,
+  horarioModule.api,
   turnoNotificador,
   listaEsperaRepository,
 );
@@ -76,9 +62,27 @@ export function suscribirTurnos(bus: IEventBus): void {
   });
 }
 
+/** Fachada pública de Turnos para otros módulos (solo lectura). */
+const api = {
+  // Agenda: lo que Consultorio necesita para mostrar y atender turnos
+  getAll: (filtros?: { profesionalId?: number; fecha?: string }) => turnoService.getAll(filtros),
+  getById: (id: number) => turnoService.getById(id),
+  atender: (id: number) => turnoService.atender(id),
+  /** ¿El profesional tiene (o tuvo) un turno vigente o atendido con el paciente? */
+  tieneTurnoConPaciente: async (profesionalId: number, pacienteId: number): Promise<boolean> => {
+    const turnos = await turnoRepository.findAll({ profesionalId, pacienteId });
+    return turnos.some((t) =>
+      ['programado', 'confirmado', 'en_sala_espera', 'atendido'].includes(t.estado),
+    );
+  },
+};
+
 export const turnoModule = {
+  api,
   turnoService,
   controller: turnoController,
-  routes: createTurnoRoutes(turnoController, recepcionStream),
+  routes: createTurnoRoutes(turnoController, recepcionStream, profesionalModule.api, {
+    getById: (id) => turnoService.getById(id),
+  }),
   recepcionStream,
 };

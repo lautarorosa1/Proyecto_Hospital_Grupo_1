@@ -1,8 +1,8 @@
-import type { ResponseTurnoDto } from '../../../admision/turnos/application/dtos/ResponseTurnoDto';
+import type { TurnoDeAgenda } from '../../domain/ports';
 import type { TipoNotificacion } from '../../domain/NotificacionConsultorio';
 
+/** El profesional NO viaja acá: se toma del usuario autenticado. */
 export interface AbrirConsultorioDto {
-  profesionalId: number;
   habitacionId: number;
 }
 
@@ -35,7 +35,7 @@ export interface PacienteResumenDto {
   dni: string;
 }
 
-export type TurnoConsultorioDto = ResponseTurnoDto & { paciente?: PacienteResumenDto };
+export type TurnoConsultorioDto = TurnoDeAgenda & { paciente?: PacienteResumenDto };
 
 export interface AgendaConsultorioDto {
   fecha: string;

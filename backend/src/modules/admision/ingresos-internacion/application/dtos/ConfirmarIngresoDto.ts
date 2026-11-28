@@ -4,6 +4,6 @@ export interface ConfirmarIngresoDto {
   tipoIngreso?: string;
   motivoIngreso: string;
   diagnosticoInicial?: string;
-  /** Usuario de admisión que confirma el traslado. */
-  usuarioId?: number;
+  /** Usuario de admisión que confirma el traslado. Lo completa el controlador desde req.user: se ignora lo que mande el cliente. */
+  usuarioId?: string;
 }

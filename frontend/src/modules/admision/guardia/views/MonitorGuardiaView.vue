@@ -21,12 +21,10 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-gray-500">Médico</label>
-          <select v-model="profesionalId" :class="inputClass">
-            <option value="">Todos (monitor general)</option>
-            <option v-for="m in medicos" :key="m.id" :value="m.id">
-              {{ nombreProfesional(m) }}
-            </option>
+          <label class="text-xs font-medium text-gray-500">Alertas</label>
+          <select v-model="soloMias" :class="inputClass">
+            <option :value="false">Monitor general de la guardia</option>
+            <option :value="true">Solo las dirigidas a mí</option>
           </select>
         </div>
       </div>
@@ -41,11 +39,10 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { getProfesionales } from '../../profesionales/services/profesionalService'
 import { getPacientes } from '../../pacientes/services/pacienteService'
 import { getColaGuardia } from '../services/guardiaService'
 import { useAlertasGuardia } from '../composables/useAlertasGuardia'
-import { nombreProfesional, mensajeError } from '@/shared/utils/formato'
+import { mensajeError } from '@/shared/utils/formato'
 import AlertaRiesgoVital from '../components/AlertaRiesgoVital.vue'
 import AlertaSignosVitales from '../components/AlertaSignosVitales.vue'
 import ColaGuardiaTabla from '../components/ColaGuardiaTabla.vue'
@@ -59,10 +56,10 @@ const route = useRoute()
 
 const cola = ref([])
 const pacientes = ref([])
-const medicos = ref([])
 const errorCola = ref('')
-// el monitor de un médico se puede abrir directo con /guardia/monitor?profesionalId=7
-const profesionalId = ref(route.query.profesionalId ? Number(route.query.profesionalId) : '')
+// el monitor personal se puede abrir directo con /guardia/monitor?profesionalId=me
+// (el backend solo deja escuchar las alertas del propio usuario, nunca las de otro médico)
+const soloMias = ref(Boolean(route.query.profesionalId))
 let temporizador = null
 
 const pacientesPorId = computed(() => Object.fromEntries(pacientes.value.map((p) => [p.id, p])))
@@ -89,20 +86,15 @@ const alAlerta = async () => {
 }
 
 const { alertas, alertasClinicas, conectado, descartar, descartarClinica } = useAlertasGuardia(
-  profesionalId,
+  soloMias,
   { onAlerta: alAlerta, onAlertaClinica: alAlerta }
 )
 
 onMounted(async () => {
   try {
-    const [resPacientes, resMedicos] = await Promise.all([
-      getPacientes(),
-      getProfesionales({ tipoProfesional: 'medico', estado: 'activo' })
-    ])
-    pacientes.value = resPacientes.data
-    medicos.value = resMedicos.data
+    pacientes.value = (await getPacientes()).data
   } catch (error) {
-    console.error('Error cargando pacientes y médicos:', error)
+    console.error('Error cargando pacientes:', error)
     errorCola.value = mensajeError(error)
   }
   await cargarCola()

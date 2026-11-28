@@ -1,7 +1,7 @@
 import type { EventoClinico, NuevoEventoClinico } from '../domain/EventoClinico';
 import type { IEventoClinicoRepository } from '../domain/IEventoClinicoRepository';
-import type { IPacienteRepository } from '../../admision/pacientes/domain/IPacienteRepository';
 import { BadRequestError, NotFoundError } from '../../../shared/errors';
+import type { IPacientesPort } from '../domain/ports';
 
 /**
  * La Historia Clínica es el registro centralizado del paciente: recibe los
@@ -11,7 +11,7 @@ import { BadRequestError, NotFoundError } from '../../../shared/errors';
 export class EventoClinicoService {
   constructor(
     private readonly repository: IEventoClinicoRepository,
-    private readonly pacienteRepository: IPacienteRepository
+    private readonly pacienteRepository: IPacientesPort
   ) {}
 
   async registrar(data: NuevoEventoClinico): Promise<EventoClinico> {

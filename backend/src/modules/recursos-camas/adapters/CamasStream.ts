@@ -15,10 +15,11 @@ export class CamasStream {
   private readonly canal = new SseChannel();
 
   constructor(bus: IEventBus) {
-    bus.subscribe(DomainEvents.CAMA_ESTADO_CAMBIADO, (e) =>
+    // El monitor solo necesita el cambio de estado: no se difunde quién lo hizo ni qué paciente.
+    bus.subscribe(DomainEvents.CAMA_ESTADO_CAMBIADO, ({ usuarioId: _u, ...e }) =>
       this.canal.difundir('cama_estado', e),
     );
-    bus.subscribe(DomainEvents.CAMA_ASIGNADA, (e) =>
+    bus.subscribe(DomainEvents.CAMA_ASIGNADA, ({ usuarioId: _u, pacienteId: _p, ...e }) =>
       this.canal.difundir('cama_asignada', e),
     );
   }

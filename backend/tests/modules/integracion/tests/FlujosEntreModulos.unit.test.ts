@@ -400,7 +400,7 @@ class CamasFalsas implements ICamaRepository {
   async buscarPorId(id: number) { return this.camas.find((c) => c.id === id) ?? null; }
   async buscarMapa() { return []; }
 
-  async asignar(i: { camaId: number; pacienteId: number; usuarioId: number; version: number }) {
+  async asignar(i: { camaId: number; pacienteId: number; usuarioId: string; version: number }) {
     const cama = this.camas.find((c) => c.id === i.camaId);
     if (!cama) return { ok: false as const, fallo: 'no_encontrada' as const };
     if (cama.version !== i.version) return { ok: false as const, fallo: 'version' as const };
@@ -418,7 +418,7 @@ class CamasFalsas implements ICamaRepository {
     };
   }
 
-  async cambiarEstado(i: { camaId: number; estadoNuevo: EstadoCama; usuarioId: number; version?: number }) {
+  async cambiarEstado(i: { camaId: number; estadoNuevo: EstadoCama; usuarioId: string; version?: number }) {
     const cama = this.camas.find((c) => c.id === i.camaId);
     if (!cama) return { ok: false as const, fallo: 'no_encontrada' as const };
     if (i.version !== undefined && cama.version !== i.version) return { ok: false as const, fallo: 'version' as const };
@@ -447,7 +447,7 @@ function camaService(bus: IEventBus, repo = new CamasFalsas()) {
 test('Asignar cama publica CAMA_ASIGNADA y CAMA_ESTADO_CAMBIADO', async () => {
   const bus = new BusFalso();
   const { service } = camaService(bus);
-  await service.asignar(15, { paciente_id: 2, usuario_id: 1, version: 0 });
+  await service.asignar(15, { paciente_id: 2 }, 'usuario-1');
   assert.equal(bus.de(DomainEvents.CAMA_ASIGNADA)[0].pacienteId, 2);
   const cambio = bus.de(DomainEvents.CAMA_ESTADO_CAMBIADO)[0];
   assert.equal(cambio.estadoAnterior, 'Libre');
@@ -459,7 +459,7 @@ test('Solo se asigna cama a pacientes ingresados (verificador de Enfermería)', 
   const { service, repo } = camaService(bus);
   service.definirVerificadorIngreso({ tieneInternacionActiva: async () => false });
   await assert.rejects(
-    () => service.asignar(15, { paciente_id: 2, usuario_id: 1, version: 0 }),
+    () => service.asignar(15, { paciente_id: 2 }, 'usuario-1'),
     /internación activa/,
   );
   assert.equal(repo.camas[0].estado, 'Libre');
@@ -469,8 +469,8 @@ test('Dos asignaciones simultáneas: solo la primera gana, la segunda recibe con
   const bus = new BusFalso();
   const { service } = camaService(bus);
   const resultados = await Promise.allSettled([
-    service.asignar(15, { paciente_id: 2, usuario_id: 1, version: 0 }),
-    service.asignar(15, { paciente_id: 3, usuario_id: 2, version: 0 }),
+    service.asignar(15, { paciente_id: 2 }, 'usuario-1'),
+    service.asignar(15, { paciente_id: 3 }, 'usuario-2'),
   ]);
   assert.equal(resultados.filter((r) => r.status === 'fulfilled').length, 1);
   assert.equal(resultados.filter((r) => r.status === 'rejected').length, 1);
@@ -479,7 +479,7 @@ test('Dos asignaciones simultáneas: solo la primera gana, la segunda recibe con
 test('liberarPorAlta pasa la cama ocupada a "En limpieza" sin exigir versión y es idempotente', async () => {
   const bus = new BusFalso();
   const { service, repo } = camaService(bus);
-  await service.asignar(15, { paciente_id: 2, usuario_id: 1, version: 0 });
+  await service.asignar(15, { paciente_id: 2 }, 'usuario-1');
 
   const r = await service.liberarPorAlta(15, 7);
   assert.equal(r?.cama.estado, 'En limpieza');
@@ -541,7 +541,7 @@ test('Flujo completo: ingreso → internación + protocolo → cama → medicaci
   assert.ok(protocolo.pasos.includes('Monitoreo de saturación de oxígeno continuo'));
 
   // 2. Recursos asigna la cama y Enfermería la guarda en la internación
-  await camas.asignar(15, { paciente_id: 2, usuario_id: 1, version: 0 });
+  await camas.asignar(15, { paciente_id: 2 }, 'usuario-1');
   await bus.idle();
   assert.equal((await internaciones.findById(internacion.id))?.camaId, 15);
 
@@ -557,5 +557,5 @@ test('Flujo completo: ingreso → internación + protocolo → cama → medicaci
   await bus.idle();
   assert.equal(camasRepo.camas[0].estado, 'En limpieza');
   assert.equal(bus.de(DomainEvents.PACIENTE_DADO_DE_ALTA)[0].camaId, 15);
-  await assert.rejects(() => camas.asignar(15, { paciente_id: 3, usuario_id: 1, version: camasRepo.camas[0].version }));
+  await assert.rejects(() => camas.asignar(15, { paciente_id: 3 }, 'usuario-1'));
 });

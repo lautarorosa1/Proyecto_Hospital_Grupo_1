@@ -3,8 +3,7 @@ import {
   mensajeError,
   nombrePaciente,
   nombrePacienteDe,
-  nombreProfesional,
-  usuarioIdActual
+  nombreProfesional
 } from '../../../src/shared/utils/formato'
 
 describe('formato compartido', () => {
@@ -33,13 +32,4 @@ describe('formato compartido', () => {
     expect(mensajeError(new Error('offline'))).toBe('No se pudo conectar con el servidor')
   })
 
-  it('obtiene un id de usuario positivo o usa el id de sistema', () => {
-    localStorage.setItem('usuario', JSON.stringify({ id: 8 }))
-    expect(usuarioIdActual()).toBe(8)
-
-    localStorage.setItem('usuario', JSON.stringify({ id: 'no-numérico' }))
-    expect(usuarioIdActual()).toBe(1)
-    localStorage.setItem('usuario', '{')
-    expect(usuarioIdActual()).toBe(1)
-  })
 })

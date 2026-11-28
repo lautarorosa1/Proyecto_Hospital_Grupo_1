@@ -6,5 +6,6 @@ export interface HistorialEstadoCama {
   estado_anterior: EstadoCama;
   estado_nuevo: EstadoCama;
   fecha_cambio: string;
-  usuario_id: number;
+  /** Id (uuid) del usuario autenticado que hizo el cambio. */
+  usuario_id: string;
 }

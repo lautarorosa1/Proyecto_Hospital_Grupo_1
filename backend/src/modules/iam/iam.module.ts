@@ -14,7 +14,20 @@ const usuarioRepository = new UsuarioRepository(
 const authService = new AuthService(usuarioRepository);
 const authController = new AuthController(authService);
 
+/** Fachada de solo lectura para otros módulos (Profesionales vincula usuarios por id o email). */
+const directorioUsuarios = {
+  findById: async (id: string) => {
+    const usuario = await usuarioRepository.findById(id);
+    return usuario ? { id: usuario.id } : null;
+  },
+  findByEmail: async (email: string) => {
+    const usuario = await usuarioRepository.findByEmail(email);
+    return usuario ? { id: usuario.id } : null;
+  },
+};
+
 export const iamModule = {
+  directorioUsuarios,
   service: authService,
   controller: authController,
   routes: createAuthRoutes(authController),

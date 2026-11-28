@@ -226,26 +226,7 @@
             </select>
           </div>
 
-          <div>
-            <label class="mb-2 block text-sm font-medium text-gray-700">
-              Profesional *
-            </label>
-
-            <select
-              v-model="formulario.profesionalId"
-              required
-              class="w-full rounded-lg border border-gray-300 px-4 py-2"
-            >
-              <option value="">Seleccionar profesional</option>
-              <option
-                v-for="profesional in profesionales"
-                :key="profesional.id"
-                :value="String(profesional.id)"
-              >
-                {{ profesional.nombre }} {{ profesional.apellido }}
-              </option>
-            </select>
-          </div>
+          <p class="text-sm text-gray-500">Se registra a tu nombre (profesional autenticado).</p>
 
           <div>
             <label class="mb-2 block text-sm font-medium text-gray-700">
@@ -542,7 +523,6 @@ const cerrarFormulario = () => {
 const guardarNota = async () => {
   if (
     !formulario.value.pacienteId ||
-    !formulario.value.profesionalId ||
     !formulario.value.contenido.trim()
   ) {
     error.value = 'Completá todos los campos obligatorios.'
@@ -556,7 +536,6 @@ const guardarNota = async () => {
   try {
     const datos = {
       pacienteId: Number(formulario.value.pacienteId),
-      profesionalId: Number(formulario.value.profesionalId),
       contenido: formulario.value.contenido.trim(),
       fecha: formulario.value.fecha
         ? new Date(formulario.value.fecha).toISOString()

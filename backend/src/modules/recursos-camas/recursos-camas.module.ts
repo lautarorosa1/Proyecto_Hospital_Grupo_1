@@ -67,7 +67,21 @@ export function suscribirRecursosCamas(bus: IEventBus): void {
   });
 }
 
+/** Fachada pública de habitaciones para otros módulos (solo lectura). */
+const habitaciones = {
+  findAll: () => habitacionRepository.findAll(),
+  findById: (id: number) => habitacionRepository.findById(id),
+};
+
+/** Fachada pública de camas para otros módulos (solo lectura). */
+const api = {
+  /** Sector (piso/ala) de la habitación donde está la cama. */
+  obtenerSector: (camaId: number) => camaService.obtenerSector(camaId),
+};
+
 export const recursosCamasModule = {
+  api,
+  habitaciones,
   habitacionController,
   habitacionRoutes: createHabitacionRoutes(habitacionController),
   insumoController,

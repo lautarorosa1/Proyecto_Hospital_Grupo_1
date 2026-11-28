@@ -4,7 +4,7 @@ import type { Turno } from '../domain/Turno';
 import type { TurnoAjustado } from '../domain/Entreturno';
 import type { ITurnoNotificador } from '../domain/ITurnoNotificador';
 import type { EsperaTurno } from '../domain/ListaEspera';
-import type { Paciente } from '../../pacientes/domain/Paciente';
+import type { PacienteDeTurno } from '../domain/ports';
 
 /** Publica los avisos como eventos de dominio; consultorios y recepción se suscriben al bus. */
 export class TurnoNotificador implements ITurnoNotificador {
@@ -55,7 +55,7 @@ export class TurnoNotificador implements ITurnoNotificador {
   listaEsperaPromovida(
     espera: EsperaTurno,
     turno: Turno,
-    paciente: Paciente,
+    paciente: PacienteDeTurno,
   ): void {
     const nombre = `${paciente.apellido}, ${paciente.nombre}`;
     this.bus.publish(DomainEvents.LISTA_ESPERA_PROMOVIDA, {

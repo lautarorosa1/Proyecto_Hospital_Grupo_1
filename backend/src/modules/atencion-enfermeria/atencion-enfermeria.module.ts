@@ -7,6 +7,8 @@ import { SignosVitalesRepositoryPostgres } from './infrastructure/SignosVitalesR
 import { AdministracionesRepositoryPostgres } from './infrastructure/AdministracionesRepositoryPostgres';
 import { EventosEnfermeriaBus } from './infrastructure/EventosEnfermeriaBus';
 import { eventBus } from '../../shared/events';
+import { AppDataSource } from '../../data-source';
+import { profesionalModule } from '../admision/profesionales/profesional.module';
 import type { IEventBus } from '../../shared/domain/events/IEventBus';
 import { DomainEvents } from '../../shared/domain/events/DomainEvents';
 import type {
@@ -68,6 +70,7 @@ import { createNotaEnfermeriaRoutes } from './adapters/notaEnfermeriaRoutes';
 import { createIndicacionRoutes } from './adapters/indicacionRoutes';
 import { createInternacionRoutes } from './adapters/internacionRoutes';
 import { createMedicacionRoutes } from './adapters/medicacionRoutes';
+import { crearGuardasEnfermeria } from './adapters/guardasEnfermeria';
 import { createSignosVitalesRoutes } from './adapters/signosVitalesRoutes';
 
 // REPOSITORIOS
@@ -79,12 +82,18 @@ const medicacionesRepository = new MedicacionesRepositoryPostgres();
 const signosVitalesRepository = new SignosVitalesRepositoryPostgres();
 const administracionesRepository = new AdministracionesRepositoryPostgres();
 
+// Sesión + rol + profesional vinculado; autoría de notas y signos vitales (solo el autor los modifica)
+const guardasEnfermeria = crearGuardasEnfermeria(profesionalModule.api, {
+  nota: async (id) => (await notaRepository.findById(id))?.profesionalId ?? null,
+  signosVitales: async (id) => (await signosVitalesRepository.findById(id))?.profesionalId ?? null,
+});
+
 // PUERTOS HACIA OTROS MÓDULOS
 const eventos = new EventosEnfermeriaBus(eventBus);
 
 // Recursos y Camas: sector donde está internado el paciente (para ubicar alertas)
 const ubicacion: IUbicacionInternacion = {
-  sectorDeCama: (camaId) => recursosCamasModule.camaService.obtenerSector(camaId),
+  sectorDeCama: (camaId) => recursosCamasModule.api.obtenerSector(camaId),
 };
 
 // Historia Clínica: alergias registradas del paciente
@@ -93,7 +102,7 @@ const normalizar = (texto: string) =>
 
 const alergias: IAlergiasPaciente = {
   async alergiaA(pacienteId, medicamento) {
-    const registradas = await historiaClinicaModule.alergiaService.obtenerPorPaciente(pacienteId);
+    const registradas = await historiaClinicaModule.api.obtenerAlergias(pacienteId);
     const medicamentoNorm = normalizar(medicamento);
     const coincidente = registradas.find((alergia) => {
       const alergeno = normalizar(alergia.alergeno);
@@ -236,7 +245,7 @@ export const verificadorIngreso = {
 // MÓDULO
 export const atencionEnfermeriaModule = {
   administracionController,
-  administracionesRoutes: createAdministracionRoutes(administracionController),
+  administracionesRoutes: createAdministracionRoutes(administracionController, guardasEnfermeria),
   administrarDosis,
   finalizarInternacion,
   protocoloController,
@@ -266,10 +275,10 @@ export const atencionEnfermeriaModule = {
   eliminarSignosVitales,
 
   // Rutas
-  routes: createProtocoloRoutes(protocoloController),
-  notasRoutes: createNotaEnfermeriaRoutes(notaController),
-  indicacionesRoutes: createIndicacionRoutes(indicacionController),
-  internacionesRoutes: createInternacionRoutes(internacionController),
-  medicacionesRoutes: createMedicacionRoutes(medicacionController),
-  signosVitalesRoutes: createSignosVitalesRoutes(signosVitalesController),
+  routes: createProtocoloRoutes(protocoloController, guardasEnfermeria),
+  notasRoutes: createNotaEnfermeriaRoutes(notaController, guardasEnfermeria),
+  indicacionesRoutes: createIndicacionRoutes(indicacionController, guardasEnfermeria),
+  internacionesRoutes: createInternacionRoutes(internacionController, profesionalModule.api),
+  medicacionesRoutes: createMedicacionRoutes(medicacionController, guardasEnfermeria),
+  signosVitalesRoutes: createSignosVitalesRoutes(signosVitalesController, guardasEnfermeria),
 };

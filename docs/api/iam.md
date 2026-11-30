@@ -6,20 +6,23 @@
 - `http://localhost:3000`
 - `http://localhost:3000/api/v1/iam`
 
+> El login es la excepción: solo existe en `http://localhost:3000/auth/login`.
+
 ---
 
 ## 📌 Tabla General de Endpoints
 
 | Método | Ruta | Descripción | Permisos/Roles requeridos | Código de respuesta |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Registrar nuevo usuario con asignación de roles | Público | `201` / `400` / `409` |
-| `POST` | `/auth/login` | Iniciar sesión y obtener token JWT | Público | `200` / `400` / `401` / `403` |
+| `POST` | `/auth/login` | Iniciar sesión y obtener token JWT | Público | `200` / `400` / `401` / `403` / `429` |
+| `POST` | `/auth/logout` | Cerrar sesión y anular los tokens del usuario | Autenticado (`JWT`) | `200` / `401` |
 | `GET` | `/auth/me` | Obtener perfil del usuario autenticado | Autenticado (`JWT`) | `200` / `401` / `404` |
 | `GET` | `/roles` | Listar todos los roles del sistema y cantidad de usuarios | `Administrador` | `200` / `401` / `403` |
 | `POST` | `/roles` | Crear un nuevo rol en el sistema | `Administrador` | `201` / `400` / `403` / `409` |
 | `PUT` | `/roles/:id` | Actualizar nombre o descripción de un rol | `Administrador` | `200` / `400` / `403` / `404` / `409` |
 | `DELETE` | `/roles/:id` | Eliminar un rol no esencial sin usuarios asignados | `Administrador` | `200` / `400` / `403` / `404` / `409` |
 | `GET` | `/usuarios` | Listar todos los usuarios con sus roles y estado | `Administrador` | `200` / `401` / `403` |
+| `POST` | `/usuarios` | Crear un usuario sin roles | `Administrador` | `201` / `400` / `401` / `403` / `409` |
 | `GET` | `/usuarios/:id` | Obtener el detalle de un usuario por UUID | `Administrador` | `200` / `401` / `403` / `404` |
 | `PUT` | `/usuarios/:id` | Actualizar datos básicos del usuario (`nombre`, `apellido`, `email`) | `Administrador` | `200` / `400` / `403` / `404` / `409` |
 | `PATCH` | `/usuarios/:id/estado` | Activar o desactivar usuario (baja lógica) | `Administrador` | `200` / `401` / `403` / `404` |
@@ -30,22 +33,6 @@
 
 ## 🔐 1. Autenticación y Perfil (`/auth`)
 
-### Registrar Usuario (`POST /auth/register`)
-```json
-{
-  "nombre": "Ignacio",
-  "apellido": "González",
-  "email": "nacho@hospital.com",
-  "password": "Password123!",
-  "roles": ["Administrador", "Médico"]
-}
-```
-
-El sistema es solo para el personal del hospital, por eso el registro no acepta el rol `Paciente`.
-- `roles` es obligatorio y debe tener al menos un rol. Si falta o está vacío → `400` *"Debe seleccionar al menos un rol"*.
-- Solo se aceptan los roles de personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza` (constante `ROLES_REGISTRO` en `domain/Rol.ts`). Cualquier otro, incluido `Paciente` → `400` *"Rol no permitido para el registro"*.
-- La vista `/register` muestra solo esos 6 roles y no trae ninguno marcado de entrada.
-
 ### Iniciar Sesión (`POST /auth/login`)
 ```json
 {
@@ -53,6 +40,11 @@ El sistema es solo para el personal del hospital, por eso el registro no acepta 
   "password": "Password123!"
 }
 ```
+
+Es la única ruta pública de IAM. Después de 10 intentos fallidos desde la misma IP en 15 minutos responde `429`.
+
+### Cerrar Sesión (`POST /auth/logout`)
+Requiere el token y no lleva body. Anula **todos** los tokens del usuario, así que también cierra la sesión en otros dispositivos.
 
 ### Perfil Actual (`GET /auth/me`)
 Requiere header `Authorization: Bearer <JWT_TOKEN>`.
@@ -114,6 +106,27 @@ Elimina un rol personalizado siempre que no sea uno de los 7 roles esenciales de
 ### Listar Usuarios (`GET /usuarios`)
 Devuelve todos los usuarios ordenados por fecha de creación descendente, incluyendo `activo`, `roles` y `rolesDetalle`.
 
+### Crear Usuario (`POST /usuarios`)
+Reemplaza al registro público, que ya no existe. Solo lo usa el `Administrador`.
+```json
+{
+  "nombre": "Ana",
+  "apellido": "Paz",
+  "email": "ana@hospital.com",
+  "password": "ClaveSegura2026"
+}
+```
+- El usuario se crea **sin roles**. Si el body trae `roles`, se ignora. Los roles se asignan después con `POST /usuarios/:id/roles`.
+- La contraseña debe tener entre 10 y 72 caracteres, con mayúscula, minúscula y número. Si no cumple → `400`.
+- La respuesta es el perfil creado. No devuelve token.
+- En el frontend: **Gestión de Usuarios → Nuevo usuario** (`/admin/usuarios/nuevo`).
+
+### Crear el primer Administrador
+Como solo un `Administrador` puede crear usuarios, el primero se crea por consola:
+1. Completar `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `backend/.env`.
+2. Desde `backend/`, ejecutar `npm run crear-admin`.
+3. Borrar `ADMIN_PASSWORD` del `.env`.
+
 ### Actualizar Usuario (`PUT /usuarios/:id`)
 ```json
 {
@@ -124,6 +137,7 @@ Devuelve todos los usuarios ordenados por fecha de creación descendente, incluy
 ```
 
 ### Alternar Estado Activo/Inactivo (`PATCH /usuarios/:id/estado`)
+Al desactivar un usuario, sus tokens dejan de servir en el momento. Si se lo vuelve a activar, tiene que iniciar sesión de nuevo.
 ```json
 {
   "activo": false
@@ -158,7 +172,7 @@ Desvincula el `rolId` indicado de la tabla intermedia `usuario_roles` y devuelve
 - Si el backend responde `401` en cualquier petición, la sesión se cierra y se redirige a `/login?sesion=expirada`, donde se muestra el aviso correspondiente.
 
 ### Qué puede ver y tocar cada rol
-Todas las rutas exigen sesión iniciada, salvo `/login` y `/register`. Además, el guard del router consulta `authStore.puedeAcceder(ruta)`, que busca la ruta en la tabla `ROLES_POR_RUTA` de `frontend/src/stores/authStore.js`. El rol `Administrador` accede a todo. Las rutas que no figuran en la tabla (por ejemplo `/`) quedan habilitadas para cualquier usuario logueado.
+Todas las rutas exigen sesión iniciada, salvo `/login`. Además, el guard del router consulta `authStore.puedeAcceder(ruta)`, que busca la ruta en la tabla `ROLES_POR_RUTA` de `frontend/src/stores/authStore.js`. El rol `Administrador` accede a todo. Las rutas que no figuran en la tabla (por ejemplo `/`) quedan habilitadas para cualquier usuario logueado.
 
 | Ruta (y sus subrutas) | Roles permitidos (además de `Administrador`) |
 | :--- | :--- |
@@ -179,10 +193,91 @@ Todas las rutas exigen sesión iniciada, salvo `/login` y `/register`. Además, 
 | `/habitaciones` | Administrativo, Maestranza |
 | `/habitaciones/create`, `/habitaciones/edit/:id` | Administrativo |
 | `/insumos` | Médico, Enfermero, Administrativo |
+| `/facturacion` | Administrativo |
 
 Si un usuario entra a una ruta que su rol no tiene permitida, se lo redirige al inicio con el aviso *"No poseés los permisos o roles necesarios..."*.
 
-> Esta tabla controla la **navegación del frontend**. Para proteger los endpoints, cada módulo usa en su router los middlewares `authenticateJWT` y `authorizeRoles(...)` de `modules/iam/adapters/middlewares/authMiddleware`, y para ocultar botones dentro de una vista se usa `v-if="authStore.hasRole('Médico', ...)"`.
+> Esta tabla controla solo la **navegación del frontend**, para no mostrar pantallas que el usuario no puede usar. La seguridad real está en el backend (sección 5).
+
+---
+
+## 🔒 5. Seguridad de la API en el Backend
+
+### Recorrido de un pedido
+El orden de las líneas de `backend/src/app.ts` define qué es público. Lo que está **antes** de `authenticateJWT` es público; todo lo que está **después** pide token.
+
+| Paso | Qué revisa | Si falla |
+| :---: | :--- | :--- |
+| 1 | ¿Es `GET /health` o `POST /auth/login`? Son las únicas rutas públicas. | Sigue al paso 2 |
+| 2 | `authenticateJWT`: el token existe, está bien firmado y no venció. | `401` |
+| 3 | `verificarSesion`: en la base, el usuario existe, está activo y el token no fue anulado. También carga sus roles actuales. | `401` |
+| 4 | `autorizarPorMatriz`: el rol puede leer o escribir ese recurso. | `403` |
+| 5 | Las guardas propias del router de cada módulo. | `401` / `403` |
+
+Las rutas de IAM no pasan por la matriz: `/usuarios` y `/roles` exigen `Administrador` en su propio router, mientras que `/auth/me`, `/me`, `/usuarios/me` y `/auth/logout` solo piden sesión. Si una ruta no existe, sin token responde `401`, con un rol común `403` y con `Administrador` `404`.
+
+### Matriz de permisos
+Está en `backend/src/modules/iam/adapters/middlewares/matrizPermisos.ts`. `GET` cuenta como **lectura** y cualquier otro método como **escritura**. El `Administrador` siempre pasa.
+
+| Recurso | Lectura | Escritura |
+| :--- | :--- | :--- |
+| `/pacientes` | Médico, Enfermero, Recepcionista, Administrativo | Recepcionista, Administrativo |
+| `/profesionales` | Médico, Enfermero, Recepcionista, Administrativo | Administrativo |
+| `/turnos` | Médico, Recepcionista, Administrativo | Médico, Recepcionista, Administrativo |
+| `/guardia` | Médico, Enfermero, Recepcionista | Enfermero |
+| `/ingresos-internacion` | — | Médico, Enfermero, Recepcionista, Administrativo |
+| `/alergias`, `/antecedentes-familiares`, `/evoluciones-medicas`, `/estudios-medicos` | Médico, Enfermero | Médico, Enfermero |
+| `/historia-clinica` | Médico, Enfermero | — |
+| `/atencion-enfermeria` | Médico, Enfermero | Médico, Enfermero |
+| `/consultorio` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Médico, Enfermero |
+| `/camas` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Médico, Enfermero, Administrativo, Maestranza |
+| `/habitaciones` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Administrativo |
+| `/insumos` | Médico, Enfermero, Administrativo | Enfermero, Administrativo |
+| `/api/facturacion` | Administrativo | Administrativo |
+
+**Si un recurso no está en la matriz, solo entra el `Administrador`.** Por eso, al sumar un recurso nuevo en `app.ts`, hay que agregarlo también en la matriz.
+
+La matriz es el límite general. El router de cada módulo puede ser más estricto, pero no más permisivo: si la matriz dice que no, el pedido no llega al router.
+
+En `/camas` cada operación de escritura necesita roles distintos, definidos en `camaRoutes.ts`:
+
+| Operación | Roles |
+| :--- | :--- |
+| `POST /camas` (crear) | Administrativo |
+| `PUT /camas/:id/ubicacion` (mover) | Enfermero, Administrativo |
+| `POST /camas/:id/asignaciones` (asignar paciente) | Médico, Enfermero |
+| `PUT /camas/:id/estado` (liberar o bloquear) | Enfermero, Administrativo, Maestranza |
+| `POST /camas/:id/limpieza` | Solo Administrador |
+
+### Qué lleva el token
+```json
+{
+  "email": "ana@hospital.com",
+  "tokenVersion": 0,
+  "iat": 1796012157,
+  "exp": 1796015757,
+  "aud": "hospital-web",
+  "iss": "hospital-api",
+  "sub": "id-del-usuario"
+}
+```
+
+| Dato | Para qué sirve |
+| :--- | :--- |
+| `sub` (subject) | Id del usuario |
+| `iss` (issuer) | Quién emitió el token. Solo se acepta `hospital-api` |
+| `aud` (audience) | Para quién es el token. Solo se acepta `hospital-web` |
+| `exp` | Vencimiento: 1 hora (`JWT_EXPIRES_IN`) |
+| `tokenVersion` | Debe ser igual a la columna `token_version` del usuario. Si no coincide, el token está anulado |
+
+- Solo se acepta el algoritmo `HS256`.
+- **El token no lleva roles.** Se leen de la base en cada pedido, así que un cambio de rol en el backend vale al instante. El menú del frontend se actualiza en el siguiente inicio de sesión.
+- `token_version` suma 1 cuando el usuario cierra sesión o es desactivado. Así, sus tokens anteriores dejan de coincidir.
+- El backend no arranca si `JWT_SECRET` falta, tiene menos de 32 caracteres o es un valor de ejemplo conocido.
+
+### Límites conocidos
+- Los streams en tiempo real (SSE) revisan la sesión al conectarse. Si se desactiva al usuario, un stream ya abierto sigue hasta que se corta o vence el token (como máximo 30 minutos con la configuración por defecto).
+- El límite de intentos de login es por IP y se guarda en memoria: se reinicia junto con el servidor.
 
 ---
 
@@ -191,8 +286,9 @@ Si un usuario entra a una ruta que su rol no tiene permitida, se lo redirige al 
 | Código | Cuándo ocurre |
 | :---: | :--- |
 | `200` / `201` | Operación exitosa |
-| `400` | Datos inválidos, campos vacíos, registro sin roles o con un rol no permitido (por ejemplo `Paciente`), o intento de eliminar un rol esencial del hospital |
-| `401` | Credenciales inválidas o token JWT ausente/expirado |
-| `403` | Usuario inactivo o sin el rol `Administrador` |
+| `400` | Datos inválidos, campos vacíos, contraseña débil o intento de eliminar un rol esencial del hospital |
+| `401` | Credenciales inválidas, token ausente, inválido o vencido, o sesión anulada (*"La sesión ya no es válida"*) |
+| `403` | Login de un usuario inactivo, o usuario sin un rol permitido para esa operación |
 | `404` | Usuario o rol no encontrado |
 | `409` | Email de usuario duplicado, nombre de rol duplicado o rol con usuarios asignados al intentar eliminar |
+| `429` | Demasiados intentos de login fallidos o demasiados pedidos desde la misma IP |

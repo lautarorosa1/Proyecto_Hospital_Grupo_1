@@ -31,7 +31,11 @@
             >
               Recursos y Camas
             </router-link>
-            <router-link to="/facturacion" class="transition hover:text-indigo-600">
+            <router-link
+              v-if="authStore.puedeAcceder('/facturacion')"
+              to="/facturacion"
+              class="transition hover:text-indigo-600"
+            >
               Facturación
             </router-link>
             <router-link
@@ -80,12 +84,6 @@
           >
             Iniciar sesión
           </router-link>
-          <router-link
-            to="/register"
-            class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            Registrarse
-          </router-link>
         </div>
       </div>
     </header>
@@ -104,12 +102,14 @@
 <script setup>
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
+import authService from '@/services/authService'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 
-const handleLogout = () => {
+const handleLogout = async () => {
+  await authService.logout().catch(() => {})
   authStore.logout()
   router.push('/login')
 }

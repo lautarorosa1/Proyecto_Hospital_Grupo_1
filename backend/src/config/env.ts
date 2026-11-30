@@ -21,7 +21,7 @@ export interface AppConfig {
     synchronize: boolean;
     logging: boolean;
   };
-  jwt: { secret: string; expiresIn: string };
+  jwt: { secret: string; expiresIn: string; issuer: string; audience: string };
   /** Orígenes del front autorizados por CORS (sin barra final). */
   corsOrigins: string[];
   /** Tamaño máximo del body JSON (formato de bytes de express: '100kb'). */
@@ -30,7 +30,7 @@ export interface AppConfig {
     windowMs: number;
     /** Pedidos por ventana y por IP, en toda la API. */
     max: number;
-    /** Intentos de login/registro por ventana y por IP. */
+    /** Intentos de login por ventana y por IP. */
     authMax: number;
   };
 }
@@ -46,6 +46,7 @@ const SECRETOS_PROHIBIDOS = new Set([
   'tu_contraseña',
   'tu_contrasena',
   'hospital_secret_dev_key',
+  '7fac82d4c04f8909251e6137fa21036666669d9afeecb060e01634adbe8f6759602322c583fb378df5a88bd63649caed',
   'secret',
 ]);
 
@@ -177,7 +178,12 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       synchronize,
       logging,
     },
-    jwt: { secret: jwtSecret, expiresIn: env.JWT_EXPIRES_IN?.trim() || '8h' },
+    jwt: {
+      secret: jwtSecret,
+      expiresIn: env.JWT_EXPIRES_IN?.trim() || '1h',
+      issuer: 'hospital-api',
+      audience: 'hospital-web',
+    },
     corsOrigins: parsearOrigenes(env.CORS_ORIGINS, errores),
     jsonLimit: env.JSON_LIMIT?.trim() || '100kb',
     rateLimit: {

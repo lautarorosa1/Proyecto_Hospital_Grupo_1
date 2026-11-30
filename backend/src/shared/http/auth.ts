@@ -7,6 +7,7 @@ export interface AuthenticatedUser {
   email: string;
   roles: string[];
   permisos: string[];
+  tokenVersion?: number;
   /** Vencimiento del token (epoch en segundos), si el JWT lo trae. */
   exp?: number;
 }
@@ -31,6 +32,8 @@ export function authenticateJWT(
   res: Response,
   next: NextFunction,
 ) {
+  if (req.user) return next();
+
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -38,18 +41,21 @@ export function authenticateJWT(
   }
 
   const token = authHeader.split(' ')[1];
-  const secret = obtenerConfig().jwt.secret;
+  const { secret, issuer, audience } = obtenerConfig().jwt;
 
   try {
     const decoded = jwt.verify(token, secret, {
       algorithms: ['HS256'],
-    }) as AuthenticatedUser;
+      issuer,
+      audience,
+    }) as jwt.JwtPayload;
     req.user = {
-      userId: decoded.userId,
+      userId: decoded.sub as string,
       email: decoded.email,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : [],
-      permisos: Array.isArray(decoded.permisos) ? decoded.permisos : [],
-      exp: typeof decoded.exp === 'number' ? decoded.exp : undefined,
+      roles: [],
+      permisos: [],
+      tokenVersion: decoded.tokenVersion,
+      exp: decoded.exp,
     };
     return next();
   } catch {

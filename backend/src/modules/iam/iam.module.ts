@@ -5,6 +5,8 @@ import { UsuarioRepository } from './infrastructure/UsuarioRepository';
 import { AuthService } from './application/AuthService';
 import { AuthController } from './adapters/AuthController';
 import { createAuthRoutes } from './adapters/authRoutes';
+import { verificarSesion } from './adapters/middlewares/authMiddleware';
+import { autorizarPorMatriz } from './adapters/middlewares/matrizPermisos';
 
 const usuarioRepository = new UsuarioRepository(
   AppDataSource.getRepository(UsuarioEntity),
@@ -31,5 +33,7 @@ export const iamModule = {
   service: authService,
   controller: authController,
   routes: createAuthRoutes(authController),
+  verificarSesion: verificarSesion(authService),
+  autorizarPorMatriz,
 };
 

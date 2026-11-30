@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { obtenerConfig, origenPermitido } from './config/env';
 import { container } from './container';
 import { errorHandler } from './shared/errorHandler';
+import { authenticateJWT } from './shared/http/auth';
 
 export function createApp() {
   const config = obtenerConfig();
@@ -40,9 +41,9 @@ export function createApp() {
       handler: limiteError('Demasiados pedidos, intentá de nuevo en unos minutos'),
     }),
   );
-  // Fuerza bruta de credenciales: login y registro (el router IAM se monta en varios prefijos)
+  // Fuerza bruta de credenciales en el login
   app.post(
-    /\/(login|register)$/,
+    '/auth/login',
     rateLimit({
       windowMs: config.rateLimit.windowMs,
       limit: config.rateLimit.authMax,
@@ -64,10 +65,15 @@ export function createApp() {
   app.get('/health', (_req: Request, res: Response) =>
     res.json({ status: 'ok' })
   );
+  app.post('/auth/login', container.iamModule.controller.login);
+
+  app.use(authenticateJWT, container.iamModule.verificarSesion);
 
   app.use('/auth', container.iamModule.routes);
   app.use('/api/v1/iam', container.iamModule.routes);
   app.use('/', container.iamModule.routes);
+
+  app.use(container.iamModule.autorizarPorMatriz);
 
   app.use('/pacientes', container.pacienteModule.routes);
   app.use('/profesionales', container.profesionalModule.routes);

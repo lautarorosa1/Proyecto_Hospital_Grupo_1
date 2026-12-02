@@ -1,7 +1,10 @@
 import axios from 'axios'
 
+const BACKEND_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
+export const API_BASE = `${BACKEND_URL}/api/v1`
+
 const api = axios.create({
-  baseURL: 'http://localhost:3000',
+  baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -22,8 +25,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const requestUrl = error.config?.url || ''
-    const isLoginRequest =
-      requestUrl.includes('/auth/login') || requestUrl.includes('/login')
+    const isLoginRequest = requestUrl.includes('/auth/login')
 
     if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
@@ -38,4 +40,3 @@ api.interceptors.response.use(
 )
 
 export default api
-

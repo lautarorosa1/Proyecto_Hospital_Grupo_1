@@ -11,9 +11,6 @@ export function createAuthRoutes(authController: AuthController): Router {
   router.get('/me', authenticateJWT, authController.me);
   router.post('/logout', authenticateJWT, authController.logout);
 
-  router.get('/auth/me', authenticateJWT, authController.me);
-  router.get('/usuarios/me', authenticateJWT, authController.me);
-
   router.get(
     '/roles',
     authenticateJWT,

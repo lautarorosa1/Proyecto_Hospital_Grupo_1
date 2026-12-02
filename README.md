@@ -6,7 +6,7 @@ Sistema de Información Hospitalaria: aplicación web full stack que digitaliza 
 
 | Módulo | Qué incluye |
 |---|---|
-| **IAM** | Registro y login con JWT, roles (RBAC), gestión de usuarios y roles |
+| **IAM** | Login con JWT, alta de usuarios por el administrador, roles (RBAC), gestión de usuarios y roles |
 | **Admisión** | Pacientes, profesionales y horarios, turnos con reserva segura, entreturnos, lista de espera, guardia con triaje y confirmación de ingreso a internación |
 | **Historia Clínica (HCE)** | Alergias, antecedentes familiares, evoluciones médicas, estudios médicos y línea de tiempo del paciente |
 | **Atención y Enfermería** | Internaciones, signos vitales (con alerta), indicaciones, medicaciones y administración de dosis, notas de enfermería, protocolos de ingreso |
@@ -203,16 +203,17 @@ DB_PORT=5432
 DB_USERNAME=tu_usuario
 DB_PASSWORD=tu_contraseña
 DB_NAME=Proyecto_Hospital
-JWT_SECRET=un_secreto_largo_y_propio
-JWT_EXPIRES_IN=8h
+JWT_SECRET=tu_secreto_generado
+JWT_EXPIRES_IN=1h
 ```
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
 | `PORT` | No (3000) | Puerto del servidor |
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Sí | Conexión a PostgreSQL |
-| `JWT_SECRET` | Sí en la práctica | Secreto para firmar los tokens. Si falta, el código usa un valor de desarrollo inseguro: definí siempre uno propio |
-| `JWT_EXPIRES_IN` | No (8h) | Duración del token |
+| `JWT_SECRET` | Sí | Secreto para firmar los tokens, de 32 caracteres o más. Si falta o es débil, el servidor no arranca. Generalo con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `JWT_EXPIRES_IN` | No (1h) | Duración del token |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Solo para `npm run crear-admin` | Datos del primer administrador |
 | `DB_SYNCHRONIZE` | No (`true`) | Si es `true`, TypeORM crea y modifica las tablas al iniciar |
 | `DB_LOGGING` | No (`true`) | Muestra las consultas SQL en consola |
 
@@ -240,9 +241,16 @@ Vite indicará la URL en la terminal (por defecto `http://localhost:5173`).
 
 ### 5. Crear el primer usuario
 
-Todas las pantallas, salvo el login y el registro, requieren sesión. Abrí `http://localhost:5173/register`, creá un usuario y elegí al menos un rol. Con el rol `Administrador` se accede a la gestión de usuarios y roles (`/admin/usuarios` y `/admin/roles`).
+No hay registro público. El primer administrador se crea por consola: completá `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `backend/.env` (contraseña de 10 a 72 caracteres, con mayúscula, minúscula y número) y ejecutá:
 
-Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El rol `Paciente` existe, pero no se puede elegir al registrarse.
+```bash
+cd backend
+npm run crear-admin
+```
+
+Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`. El administrador crea al resto del personal desde **Gestión de Usuarios → Nuevo usuario** y después le asigna sus roles.
+
+Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El rol `Paciente` existe, pero no tiene acceso a ningún módulo.
 
 ## Scripts disponibles
 
@@ -254,6 +262,7 @@ Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `A
 | `npm run build` | Compila TypeScript a `dist/` |
 | `npm test` | Ejecuta las pruebas unitarias (`*.unit.test.ts`) y verifica los tipos de las pruebas |
 | `npm start` | Ejecuta la versión compilada |
+| `npm run crear-admin` | Crea el primer administrador con `ADMIN_EMAIL` y `ADMIN_PASSWORD` |
 
 **Frontend** (`/frontend`)
 
@@ -323,8 +332,7 @@ El módulo **Consultorio** todavía no tiene su archivo en `docs/api/`; sus endp
 ## Notas de desarrollo
 
 - `synchronize` de TypeORM está activado por defecto en `backend/src/data-source.ts` y crea o modifica las tablas automáticamente. Es cómodo en desarrollo, pero para producción conviene desactivarlo (`DB_SYNCHRONIZE=false`) y usar migraciones. Las migraciones están en `backend/src/migrations/` (antecedentes familiares, evoluciones médicas y estudios médicos); `package.json` no incluye un script para ejecutarlas.
-- **Autorización pendiente:** los middlewares `authenticateJWT` y `authorizeRoles` solo se aplican hoy en las rutas de IAM y en `POST /camas/:id/limpieza`. El resto de la API no exige token, y el control por rol se hace en el router del frontend. Antes de un uso real hay que protegerlas en el servidor.
-- El registro público acepta el campo `roles`, por lo que cualquiera puede registrarse como `Administrador`. Conviene restringirlo antes de publicar el sistema.
+- **Autorización:** solo `GET /health` y `POST /auth/login` son públicas. El resto exige un token válido, un usuario activo y un rol permitido en la matriz de permisos. Al agregar un recurso nuevo en `app.ts` hay que sumarlo a la matriz (ver [`docs/api/iam.md`](docs/api/iam.md), sección 5).
 - Los streams SSE no requieren token y el bus de eventos es en memoria, sin reintentos.
 - Los archivos `.env` no se suben al repositorio. Usá `.env.example` como plantilla y no incluyas tu `.env` real al compartir el proyecto.
 - Facturación no sigue la estructura de capas del resto: su controlador está en `infrastructure/` y sus servicios usan `AppDataSource` directamente.

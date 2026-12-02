@@ -32,17 +32,21 @@ export function createCamaRoutes(
   }
 
   router.get('/', camaController.mapa);
-  router.post('/', camaController.crear);
+  router.post('/', authorizeRoles('Administrativo'), camaController.crear);
   router.get('/:id', camaController.obtener);
-  router.put('/:id/ubicacion', camaController.mover);
-  router.post('/:id/asignaciones', camaController.asignar);
+  router.put('/:id/ubicacion', authorizeRoles('Enfermero', 'Administrativo'), camaController.mover);
+  router.post('/:id/asignaciones', authorizeRoles('Médico', 'Enfermero'), camaController.asignar);
   // Ocupada → En limpieza manual: solo Administrador (el alta médica usa liberarPorAlta)
   router.post(
     '/:id/limpieza',
     authorizeRoles('Administrador'),
     camaController.pasarAEnLimpieza,
   );
-  router.put('/:id/estado', camaController.cambiarEstado);
+  router.put(
+    '/:id/estado',
+    authorizeRoles('Enfermero', 'Administrativo', 'Maestranza'),
+    camaController.cambiarEstado,
+  );
 
   return router;
 }

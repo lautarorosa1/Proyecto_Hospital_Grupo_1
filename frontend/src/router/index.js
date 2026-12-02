@@ -22,13 +22,13 @@ const routes = [
     meta: { guestOnly: true }
   },
   {
-    path: '/register',
-    component: () => import('@/views/RegisterView.vue'),
-    meta: { guestOnly: true }
-  },
-  {
     path: '/admin/usuarios',
     component: () => import('@/views/iam/UsuariosAdminView.vue'),
+    meta: { requiresAuth: true, roles: ['Administrador'] }
+  },
+  {
+    path: '/admin/usuarios/nuevo',
+    component: () => import('@/views/RegisterView.vue'),
     meta: { requiresAuth: true, roles: ['Administrador'] }
   },
   {

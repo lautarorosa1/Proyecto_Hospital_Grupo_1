@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { obtenerConfig, origenPermitido } from './config/env';
 import { container } from './container';
 import { errorHandler } from './shared/errorHandler';
+import { authenticateJWT } from './shared/http/auth';
 
 export function createApp() {
   const config = obtenerConfig();
@@ -40,9 +41,9 @@ export function createApp() {
       handler: limiteError('Demasiados pedidos, intentá de nuevo en unos minutos'),
     }),
   );
-  // Fuerza bruta de credenciales: login y registro (IAM ahora se monta una sola vez, en /api/v1/auth)
+  // Fuerza bruta de credenciales en el login
   app.post(
-    /\/(login|register)$/,
+    '/api/v1/auth/login',
     rateLimit({
       windowMs: config.rateLimit.windowMs,
       limit: config.rateLimit.authMax,
@@ -69,8 +70,17 @@ export function createApp() {
   // Todas las rutas de negocio viven bajo un único prefijo versionado: /api/v1
   const api = express.Router();
 
+  // Único endpoint público: el login (debe ir antes de exigir sesión)
+  api.post('/auth/login', container.iamModule.controller.login);
+
+  // Desde acá, toda la API exige sesión válida
+  api.use(authenticateJWT, container.iamModule.verificarSesion);
+
   // IAM: un solo montaje (antes: /auth, /api/v1/iam y /)
   api.use('/auth', container.iamModule.routes);
+
+  // Autorización por matriz de permisos para las rutas de negocio
+  api.use(container.iamModule.autorizarPorMatriz);
 
   api.use('/pacientes', container.pacienteModule.routes);
   api.use('/profesionales', container.profesionalModule.routes);

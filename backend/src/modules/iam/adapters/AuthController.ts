@@ -1,14 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { IAuthService } from '../application/IAuthService';
 import { LoginDto } from '../application/dtos/LoginDto';
-import { RegisterUsuarioDto } from '../application/dtos/RegisterUsuarioDto';
 import {
   AssignRolesDto,
   CreateRolDto,
+  CreateUsuarioDto,
   UpdateRolDto,
   UpdateUsuarioDto,
 } from '../application/dtos/AuthResponseDto';
 import { AppError, BadRequestError } from '../../../shared/errors';
+import { usuarioAutenticado } from '../../../shared/http/actor';
 
 export class AuthController {
   constructor(private readonly authService: IAuthService) {}
@@ -21,19 +22,6 @@ export class AuthController {
     return num;
   }
 
-  register = async (
-    req: Request<Record<string, never>, unknown, RegisterUsuarioDto>,
-    res: Response,
-    next: NextFunction,
-  ) => {
-    try {
-      const result = await this.authService.register(req.body);
-      res.status(201).json(result);
-    } catch (err) {
-      next(err);
-    }
-  };
-
   login = async (
     req: Request<Record<string, never>, unknown, LoginDto>,
     res: Response,
@@ -42,6 +30,15 @@ export class AuthController {
     try {
       const result = await this.authService.login(req.body);
       res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  logout = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.authService.logout(usuarioAutenticado(req));
+      res.status(200).json({ message: 'Sesión cerrada' });
     } catch (err) {
       next(err);
     }
@@ -113,6 +110,19 @@ export class AuthController {
     try {
       const usuarios = await this.authService.getAllUsuarios();
       res.status(200).json(usuarios);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  createUsuario = async (
+    req: Request<Record<string, never>, unknown, CreateUsuarioDto>,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const creado = await this.authService.createUsuario(req.body);
+      res.status(201).json(creado);
     } catch (err) {
       next(err);
     }

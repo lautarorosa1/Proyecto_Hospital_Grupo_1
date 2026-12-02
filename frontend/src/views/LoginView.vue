@@ -64,13 +64,6 @@
             {{ authStore.loading ? 'Ingresando...' : 'Ingresar' }}
           </button>
         </form>
-
-        <p class="mt-6 text-center text-sm text-gray-600">
-          ¿No tenés cuenta?
-          <router-link to="/register" class="font-medium text-indigo-600 hover:text-indigo-500">
-            Registrate acá
-          </router-link>
-        </p>
       </div>
     </main>
   </div>

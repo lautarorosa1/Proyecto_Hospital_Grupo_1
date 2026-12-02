@@ -8,12 +8,20 @@
             Administrá los usuarios del hospital, sus estados y sus roles asignados
           </p>
         </div>
-        <router-link
-          to="/admin/roles"
-          class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50"
-        >
-          Ver catálogo de Roles
-        </router-link>
+        <div class="flex flex-wrap gap-2">
+          <router-link
+            to="/admin/roles"
+            class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50"
+          >
+            Ver catálogo de Roles
+          </router-link>
+          <router-link
+            to="/admin/usuarios/nuevo"
+            class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700"
+          >
+            Nuevo usuario
+          </router-link>
+        </div>
       </div>
 
       <p

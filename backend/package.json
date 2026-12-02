@@ -8,6 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "crear-admin": "tsx src/scripts/crearAdmin.ts",
     "test": "tsx --test \"tests/**/*.unit.test.ts\" && tsc -p tsconfig.tests.json --noEmit"
   },
   "keywords": [],

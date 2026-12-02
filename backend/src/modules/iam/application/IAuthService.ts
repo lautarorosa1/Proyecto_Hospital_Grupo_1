@@ -1,9 +1,9 @@
 import { LoginDto } from './dtos/LoginDto';
-import { RegisterUsuarioDto } from './dtos/RegisterUsuarioDto';
 import {
   AssignRolesDto,
   AuthResponseDto,
   CreateRolDto,
+  CreateUsuarioDto,
   RolDetalleDto,
   UpdateRolDto,
   UpdateUsuarioDto,
@@ -13,7 +13,9 @@ import {
 export interface IAuthService {
   hashPassword(password: string): Promise<string>;
   login(dto: LoginDto): Promise<AuthResponseDto>;
-  register(dto: RegisterUsuarioDto): Promise<AuthResponseDto>;
+  logout(userId: string): Promise<void>;
+  validarSesion(userId: string, tokenVersion?: number): Promise<UsuarioProfileDto>;
+  createUsuario(dto: CreateUsuarioDto): Promise<UsuarioProfileDto>;
   getProfile(userId: string): Promise<UsuarioProfileDto>;
   getAllRoles(): Promise<RolDetalleDto[]>;
   createRol(dto: CreateRolDto): Promise<RolDetalleDto>;

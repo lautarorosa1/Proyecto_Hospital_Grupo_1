@@ -17,15 +17,6 @@ export const ROLES_VALIDOS: NombreRol[] = [
   'Maestranza',
 ];
 
-export const ROLES_REGISTRO: NombreRol[] = [
-  'Administrador',
-  'Médico',
-  'Enfermero',
-  'Recepcionista',
-  'Administrativo',
-  'Maestranza',
-];
-
 export interface Permiso {
   id: number;
   nombre: string;
@@ -47,6 +38,7 @@ export interface Usuario {
   email: string;
   passwordHash: string;
   activo: boolean;
+  tokenVersion: number;
   fechaCreacion: Date;
   roles: Rol[];
 }

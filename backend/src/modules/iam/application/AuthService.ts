@@ -3,19 +3,13 @@ import jwt from 'jsonwebtoken';
 import { obtenerConfig } from '../../../config/env';
 import { IAuthService } from './IAuthService';
 import { IUsuarioRepository } from '../domain/IUsuarioRepository';
-import {
-  NombreRol,
-  Rol,
-  ROLES_REGISTRO,
-  ROLES_VALIDOS,
-  Usuario,
-} from '../domain/Rol';
+import { Rol, ROLES_VALIDOS, Usuario } from '../domain/Rol';
 import { LoginDto } from './dtos/LoginDto';
-import { RegisterUsuarioDto } from './dtos/RegisterUsuarioDto';
 import {
   AssignRolesDto,
   AuthResponseDto,
   CreateRolDto,
+  CreateUsuarioDto,
   RolDetalleDto,
   UpdateRolDto,
   UpdateUsuarioDto,
@@ -26,9 +20,11 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  UnauthorizedError,
 } from '../../../shared/errors';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,72}$/;
 const SALT_ROUNDS = 10;
 
 export class AuthService implements IAuthService {
@@ -83,19 +79,19 @@ export class AuthService implements IAuthService {
     };
   }
 
-  private signToken(profile: UsuarioProfileDto): string {
-    const { secret, expiresIn: vigencia } = obtenerConfig().jwt;
-    const expiresIn = vigencia as jwt.SignOptions['expiresIn'];
+  private signToken(usuario: Usuario): string {
+    const { secret, expiresIn, issuer, audience } = obtenerConfig().jwt;
 
     return jwt.sign(
-      {
-        userId: profile.id,
-        email: profile.email,
-        roles: profile.roles,
-        permisos: profile.permisos,
-      },
+      { email: usuario.email, tokenVersion: usuario.tokenVersion },
       secret,
-      { expiresIn, algorithm: 'HS256' },
+      {
+        algorithm: 'HS256',
+        issuer,
+        audience,
+        subject: usuario.id,
+        expiresIn: expiresIn as jwt.SignOptions['expiresIn'],
+      },
     );
   }
 
@@ -128,16 +124,28 @@ export class AuthService implements IAuthService {
       throw new AppError('Credenciales inválidas', 401);
     }
 
-    const profile = this.toProfileDto(usuario);
-    const token = this.signToken(profile);
-
     return {
-      token,
-      usuario: profile,
+      token: this.signToken(usuario),
+      usuario: this.toProfileDto(usuario),
     };
   }
 
-  async register(dto: RegisterUsuarioDto): Promise<AuthResponseDto> {
+  async logout(userId: string): Promise<void> {
+    await this.usuarioRepository.incrementTokenVersion(userId);
+  }
+
+  async validarSesion(
+    userId: string,
+    tokenVersion?: number,
+  ): Promise<UsuarioProfileDto> {
+    const usuario = await this.usuarioRepository.findById(userId);
+    if (!usuario || !usuario.activo || usuario.tokenVersion !== tokenVersion) {
+      throw new UnauthorizedError('La sesión ya no es válida');
+    }
+    return this.toProfileDto(usuario);
+  }
+
+  async createUsuario(dto: CreateUsuarioDto): Promise<UsuarioProfileDto> {
     if (!dto.nombre?.trim()) {
       throw new BadRequestError('El nombre es obligatorio');
     }
@@ -147,8 +155,10 @@ export class AuthService implements IAuthService {
     if (!dto.email?.trim() || !EMAIL_REGEX.test(dto.email.trim())) {
       throw new BadRequestError('El email no es válido');
     }
-    if (!dto.password || dto.password.length < 6) {
-      throw new BadRequestError('El password debe tener al menos 6 caracteres');
+    if (!dto.password || !PASSWORD_REGEX.test(dto.password)) {
+      throw new BadRequestError(
+        'La contraseña debe tener entre 10 y 72 caracteres, con mayúscula, minúscula y número',
+      );
     }
 
     const email = dto.email.trim().toLowerCase();
@@ -157,18 +167,6 @@ export class AuthService implements IAuthService {
       throw new ConflictError('Ya existe un usuario con ese email');
     }
 
-    const nombresRoles = Array.isArray(dto.roles)
-      ? dto.roles.map((r) => String(r).trim()).filter(Boolean)
-      : [];
-
-    if (nombresRoles.length === 0) {
-      throw new BadRequestError('Debe seleccionar al menos un rol');
-    }
-    if (nombresRoles.some((r) => !ROLES_REGISTRO.includes(r as NombreRol))) {
-      throw new BadRequestError('Rol no permitido para el registro');
-    }
-
-    const roles = await this.usuarioRepository.findOrCreateRoles(nombresRoles);
     const passwordHash = await this.hashPassword(dto.password);
 
     const nuevoUsuario = await this.usuarioRepository.create({
@@ -176,16 +174,10 @@ export class AuthService implements IAuthService {
       apellido: dto.apellido.trim(),
       email,
       passwordHash,
-      roles,
+      roles: [],
     });
 
-    const profile = this.toProfileDto(nuevoUsuario);
-    const token = this.signToken(profile);
-
-    return {
-      token,
-      usuario: profile,
-    };
+    return this.toProfileDto(nuevoUsuario);
   }
 
   async getProfile(userId: string): Promise<UsuarioProfileDto> {
@@ -347,6 +339,9 @@ export class AuthService implements IAuthService {
     const actualizado = await this.usuarioRepository.updateEstado(id, nuevoEstado);
     if (!actualizado) {
       throw new NotFoundError('Usuario no encontrado');
+    }
+    if (!nuevoEstado) {
+      await this.usuarioRepository.incrementTokenVersion(id);
     }
 
     return this.toProfileDto(actualizado);

@@ -42,6 +42,7 @@ export class UsuarioRepository implements IUsuarioRepository {
       email: entity.email,
       passwordHash: entity.password_hash,
       activo: entity.activo,
+      tokenVersion: entity.token_version,
       fechaCreacion: entity.fecha_creacion,
       roles: (entity.roles || []).map((r) => this.toRolDomain(r)),
     };
@@ -131,6 +132,10 @@ export class UsuarioRepository implements IUsuarioRepository {
     entity.activo = activo;
     const saved = await this.usuarioRepo.save(entity);
     return this.toUsuarioDomain(saved);
+  }
+
+  async incrementTokenVersion(id: string): Promise<void> {
+    await this.usuarioRepo.increment({ id }, 'token_version', 1);
   }
 
   async setUsuarioRoles(id: string, roles: Rol[]): Promise<Usuario | null> {

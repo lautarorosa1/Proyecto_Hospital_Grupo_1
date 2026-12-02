@@ -26,6 +26,7 @@ export interface IUsuarioRepository {
   create(data: CreateUsuarioData): Promise<Usuario>;
   updateUsuario(id: string, data: UpdateUsuarioData): Promise<Usuario | null>;
   updateEstado(id: string, activo: boolean): Promise<Usuario | null>;
+  incrementTokenVersion(id: string): Promise<void>;
   setUsuarioRoles(id: string, roles: Rol[]): Promise<Usuario | null>;
   findAllRoles(): Promise<Rol[]>;
   findRolById(id: number): Promise<Rol | null>;

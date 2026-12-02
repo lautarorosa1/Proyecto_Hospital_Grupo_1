@@ -10,6 +10,8 @@ export const deleteRol = (id) => api.delete(`/roles/${id}`)
 
 export const getUsuarios = () => api.get('/usuarios')
 
+export const createUsuario = (data) => api.post('/usuarios', data)
+
 export const getUsuarioById = (id) => api.get(`/usuarios/${id}`)
 
 export const updateUsuario = (id, data) => api.put(`/usuarios/${id}`, data)
@@ -29,6 +31,7 @@ export default {
   updateRol,
   deleteRol,
   getUsuarios,
+  createUsuario,
   getUsuarioById,
   updateUsuario,
   toggleEstadoUsuario,

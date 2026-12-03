@@ -13,8 +13,6 @@ export function createAlergiaRoutes(
   router.post('/', alergiaController.create);
 
   router.put('/:id', alergiaController.update);
-
-  router.delete('/:id', alergiaController.delete);
   
   return router;
 }

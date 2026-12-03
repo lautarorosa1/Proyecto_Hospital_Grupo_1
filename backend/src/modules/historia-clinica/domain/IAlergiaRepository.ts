@@ -11,6 +11,4 @@ export interface IAlergiaRepository {
     id: number,
     data: Partial<Pick<Alergia, 'alergeno' | 'reaccion' | 'severidad'>>
   ): Promise<Alergia | null>;
-
-  delete(id: number): Promise<boolean>;
 }

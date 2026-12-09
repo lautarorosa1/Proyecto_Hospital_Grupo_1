@@ -250,7 +250,7 @@ npm run crear-admin
 
 Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`. El administrador crea al resto del personal desde **Gestión de Usuarios → Nuevo usuario** y después le asigna sus roles.
 
-Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El rol `Paciente` existe, pero no tiene acceso a ningún módulo.
+Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El sistema es solo para el personal: no hay cuentas de paciente y el rol `Paciente` no se puede asignar.
 
 ## Scripts disponibles
 

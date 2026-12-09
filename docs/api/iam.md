@@ -54,7 +54,7 @@ Requiere header `Authorization: Bearer <JWT_TOKEN>`.
 ## 🛡️ 2. Gestión de Roles (`/roles`) — Requiere Rol `Administrador`
 
 ### Listar Roles (`GET /roles`)
-Asegura la existencia de los 7 roles base del hospital y devuelve cada rol con la cantidad de usuarios que lo tienen asignado.
+Asegura la existencia de los 6 roles base del personal del hospital y devuelve cada rol con la cantidad de usuarios que lo tienen asignado.
 
 #### Response (`200 OK`):
 ```json
@@ -97,7 +97,7 @@ Asegura la existencia de los 7 roles base del hospital y devuelve cada rol con l
 ```
 
 ### Eliminar Rol (`DELETE /roles/:id`)
-Elimina un rol personalizado siempre que no sea uno de los 7 roles esenciales del hospital ni tenga usuarios asociados.
+Elimina un rol personalizado siempre que no sea uno de los 6 roles esenciales del hospital ni tenga usuarios asociados.
 
 ---
 
@@ -157,6 +157,7 @@ o bien:
   "roles": ["Médico", "Enfermero"]
 }
 ```
+- El sistema es solo para el personal del hospital, así que no hay cuentas de paciente. Si se intenta asignar un rol llamado `Paciente` (por `rolId` o por nombre) → `400`.
 
 ### Quitar Rol a Usuario (`DELETE /usuarios/:id/roles/:rolId`)
 Desvincula el `rolId` indicado de la tabla intermedia `usuario_roles` y devuelve el usuario actualizado.

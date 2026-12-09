@@ -79,6 +79,14 @@ export class AuthService implements IAuthService {
     };
   }
 
+  private validarRolDePersonal(nombre: string): void {
+    if (nombre.trim().toLowerCase() === 'paciente') {
+      throw new BadRequestError(
+        'El sistema es solo para el personal del hospital: no se puede asignar el rol Paciente',
+      );
+    }
+  }
+
   private signToken(usuario: Usuario): string {
     const { secret, expiresIn, issuer, audience } = obtenerConfig().jwt;
 
@@ -366,9 +374,11 @@ export class AuthService implements IAuthService {
       if (!rol) {
         throw new NotFoundError('Rol no encontrado');
       }
+      this.validarRolDePersonal(rol.nombre);
       rolesMap.set(rol.id, rol);
     } else if (Array.isArray(dto.roles) && dto.roles.length > 0) {
       const nombres = dto.roles.map((r) => String(r).trim()).filter(Boolean);
+      nombres.forEach((nombre) => this.validarRolDePersonal(nombre));
       const encontrados = await this.usuarioRepository.findOrCreateRoles(nombres);
       for (const r of encontrados) {
         rolesMap.set(r.id, r);

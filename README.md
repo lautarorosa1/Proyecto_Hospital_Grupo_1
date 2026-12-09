@@ -332,7 +332,7 @@ El módulo **Consultorio** todavía no tiene su archivo en `docs/api/`; sus endp
 ## Notas de desarrollo
 
 - `synchronize` de TypeORM está activado por defecto en `backend/src/data-source.ts` y crea o modifica las tablas automáticamente. Es cómodo en desarrollo, pero para producción conviene desactivarlo (`DB_SYNCHRONIZE=false`) y usar migraciones. Las migraciones están en `backend/src/migrations/` (antecedentes familiares, evoluciones médicas y estudios médicos); `package.json` no incluye un script para ejecutarlas.
-- **Autorización:** solo `GET /health` y `POST /auth/login` son públicas. El resto exige un token válido, un usuario activo y un rol permitido en la matriz de permisos. Al agregar un recurso nuevo en `app.ts` hay que sumarlo a la matriz (ver [`docs/api/iam.md`](docs/api/iam.md), sección 5).
+- **Autorización:** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto exige un token válido, un usuario activo y el permiso que pide la matriz para esa operación (por ejemplo, `facturacion:liquidar`). Al agregar un recurso nuevo en `app.ts` hay que sumarlo a la matriz (ver [`docs/api/iam.md`](docs/api/iam.md), sección 5).
 - Los streams SSE no requieren token y el bus de eventos es en memoria, sin reintentos.
 - Los archivos `.env` no se suben al repositorio. Usá `.env.example` como plantilla y no incluyas tu `.env` real al compartir el proyecto.
 - Facturación no sigue la estructura de capas del resto: su controlador está en `infrastructure/` y sus servicios usan `AppDataSource` directamente.

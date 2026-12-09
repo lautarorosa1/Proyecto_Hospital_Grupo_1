@@ -209,38 +209,46 @@ El orden de las líneas de `backend/src/app.ts` define qué es público. Lo que 
 
 | Paso | Qué revisa | Si falla |
 | :---: | :--- | :--- |
-| 1 | ¿Es `GET /health` o `POST /auth/login`? Son las únicas rutas públicas. | Sigue al paso 2 |
+| 1 | ¿Es `GET /health` o `POST /api/v1/auth/login`? Son las únicas rutas públicas. | Sigue al paso 2 |
 | 2 | `authenticateJWT`: el token existe, está bien firmado y no venció. | `401` |
-| 3 | `verificarSesion`: en la base, el usuario existe, está activo y el token no fue anulado. También carga sus roles actuales. | `401` |
-| 4 | `autorizarPorMatriz`: el rol puede leer o escribir ese recurso. | `403` |
+| 3 | `verificarSesion`: en la base, el usuario existe, está activo y el token no fue anulado. También carga sus roles actuales y, con la matriz, calcula sus permisos. | `401` |
+| 4 | `autorizarPorMatriz`: el usuario tiene el permiso `recurso:operación` que pide ese pedido. | `403` |
 | 5 | Las guardas propias del router de cada módulo. | `401` / `403` |
 
-Las rutas de IAM no pasan por la matriz: `/usuarios` y `/roles` exigen `Administrador` en su propio router, mientras que `/auth/me`, `/me`, `/usuarios/me` y `/auth/logout` solo piden sesión. Si una ruta no existe, sin token responde `401`, con un rol común `403` y con `Administrador` `404`.
+Las rutas de IAM (`/api/v1/auth/...`) no pasan por la matriz: `/auth/usuarios` y `/auth/roles` exigen `Administrador` en su propio router, mientras que `/auth/me` y `/auth/logout` solo piden sesión. Si una ruta no existe, sin token responde `401`, con un rol común `403` y con `Administrador` `404`.
 
 ### Matriz de permisos
-Está en `backend/src/modules/iam/adapters/middlewares/matrizPermisos.ts`. `GET` cuenta como **lectura** y cualquier otro método como **escritura**. El `Administrador` siempre pasa.
+Está en `backend/src/modules/iam/adapters/middlewares/matrizPermisos.ts`. Cada pedido necesita un permiso con la forma `recurso:operación`:
 
-| Recurso | Lectura | Escritura |
-| :--- | :--- | :--- |
-| `/pacientes` | Médico, Enfermero, Recepcionista, Administrativo | Recepcionista, Administrativo |
-| `/profesionales` | Médico, Enfermero, Recepcionista, Administrativo | Administrativo |
-| `/turnos` | Médico, Recepcionista, Administrativo | Médico, Recepcionista, Administrativo |
-| `/guardia` | Médico, Enfermero, Recepcionista | Enfermero |
-| `/ingresos-internacion` | — | Médico, Enfermero, Recepcionista, Administrativo |
-| `/alergias`, `/antecedentes-familiares`, `/evoluciones-medicas`, `/estudios-medicos` | Médico, Enfermero | Médico, Enfermero |
-| `/historia-clinica` | Médico, Enfermero | — |
-| `/atencion-enfermeria` | Médico, Enfermero | Médico, Enfermero |
-| `/consultorio` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Médico, Enfermero |
-| `/camas` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Médico, Enfermero, Administrativo, Maestranza |
-| `/habitaciones` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Administrativo |
-| `/insumos` | Médico, Enfermero, Administrativo | Enfermero, Administrativo |
-| `/api/facturacion` | Administrativo | Administrativo |
+1. **Recurso:** la primera parte de la ruta después de `/api/v1`. Por ejemplo, `facturacion`.
+2. **Operación:** sale del método. `GET` → `leer`, `POST` → `crear`, `PUT` y `PATCH` → `modificar`, `DELETE` → `eliminar`.
+3. **Acciones:** si la ruta termina en una acción de la última columna, se usa esa acción. Por ejemplo, `POST /api/v1/facturacion/pacientes/5/liquidar` pide `facturacion:liquidar` y no `facturacion:crear`.
+
+`verificarSesion` arma la lista de permisos del usuario a partir de sus roles (`permisosDeRoles`). Después, `autorizarPorMatriz` controla el permiso con `authorizePermission`. El `Administrador` siempre pasa.
+
+| Recurso | Leer | Crear | Modificar | Eliminar | Acciones |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `pacientes` | Médico, Enfermero, Recepcionista, Administrativo | Recepcionista, Administrativo | Recepcionista, Administrativo | Recepcionista, Administrativo | — |
+| `profesionales` | Médico, Enfermero, Recepcionista, Administrativo | Administrativo | Administrativo | Administrativo | — |
+| `turnos` | Médico, Recepcionista, Administrativo | Recepcionista, Administrativo | — | — | `atender`: Médico · `cancelar`: Recepcionista, Administrativo |
+| `guardia` | Médico, Enfermero, Recepcionista | Enfermero | — | — | — |
+| `ingresos-internacion` | — | Médico, Enfermero, Recepcionista, Administrativo | — | — | — |
+| `alergias`, `antecedentes-familiares`, `evoluciones-medicas`, `estudios-medicos` | Médico, Enfermero | Médico, Enfermero | Médico, Enfermero | Médico, Enfermero | — |
+| `historia-clinica` | Médico, Enfermero | — | — | — | — |
+| `atencion-enfermeria` | Médico, Enfermero | Médico, Enfermero | Médico, Enfermero | Médico, Enfermero | — |
+| `consultorio` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Médico, Enfermero | — | — | — |
+| `camas` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Administrativo | Enfermero, Administrativo, Maestranza | — | `asignaciones`: Médico, Enfermero · `limpieza`: solo Administrador |
+| `habitaciones` | Médico, Enfermero, Recepcionista, Administrativo, Maestranza | Administrativo | Administrativo | Administrativo | — |
+| `insumos` | Médico, Enfermero, Administrativo | Enfermero, Administrativo | Enfermero, Administrativo | Enfermero, Administrativo | — |
+| `facturacion` | Administrativo | Administrativo | Administrativo | Administrativo | `liquidar`: Administrativo |
+
+"—" significa que solo entra el `Administrador`.
 
 **Si un recurso no está en la matriz, solo entra el `Administrador`.** Por eso, al sumar un recurso nuevo en `app.ts`, hay que agregarlo también en la matriz.
 
 La matriz es el límite general. El router de cada módulo puede ser más estricto, pero no más permisivo: si la matriz dice que no, el pedido no llega al router.
 
-En `/camas` cada operación de escritura necesita roles distintos, definidos en `camaRoutes.ts`:
+En `/camas`, `camaRoutes.ts` repite estas reglas y además separa las dos formas de modificar una cama (mover y cambiar el estado):
 
 | Operación | Roles |
 | :--- | :--- |

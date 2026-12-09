@@ -1,18 +1,20 @@
 # Proyecto Hospital
 
-Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería → facturación**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y administración de usuarios y roles.
+Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y módulos clínicos/administrativos conectados por eventos.
+
+> **Pendiente:** los módulos **IAM** y **Facturación** están presentes en el repositorio pero **falta completarlos**. El resto de este README documenta solo lo que está operativo hoy.
 
 ## Funcionalidades
 
 | Módulo | Qué incluye |
 |---|---|
-| **IAM** | Login con JWT, alta de usuarios por el administrador, roles (RBAC), gestión de usuarios y roles |
 | **Admisión** | Pacientes, profesionales y horarios, turnos con reserva segura, entreturnos, lista de espera, guardia con triaje y confirmación de ingreso a internación |
 | **Historia Clínica (HCE)** | Alergias, antecedentes familiares, evoluciones médicas, estudios médicos y línea de tiempo del paciente |
 | **Atención y Enfermería** | Internaciones, signos vitales (con alerta), indicaciones, medicaciones y administración de dosis, notas de enfermería, protocolos de ingreso |
 | **Recursos y Camas** | Habitaciones (internación o consultorio), mapa de camas en vivo, asignación y estados de cama, insumos y stock |
 | **Consultorio** | Ocupación de consultorios, agenda del día, sala de espera y notificaciones del profesional |
-| **Facturación** | Nomenclador de prestaciones, cargos, cálculo por cobertura (pública, prepaga, particular), liquidación de cuenta y facturas |
+| **IAM** | *Falta completar* |
+| **Facturación** | *Falta completar* |
 
 ## Tecnologías
 
@@ -21,7 +23,7 @@ Sistema de Información Hospitalaria: aplicación web full stack que digitaliza 
 - TypeScript (ejecución con `tsx`)
 - TypeORM + PostgreSQL (`pg`)
 - JWT (`jsonwebtoken`) y `bcryptjs`
-- `cors`, `dotenv`, `reflect-metadata`
+- `cors`, `helmet`, `express-rate-limit`, `dotenv`, `reflect-metadata`
 - Pruebas con el test runner nativo de Node (`node:test`)
 
 **Frontend**
@@ -36,7 +38,7 @@ Sistema de Información Hospitalaria: aplicación web full stack que digitaliza 
 
 ## Arquitectura
 
-Monolito modular con **arquitectura hexagonal** (puertos y adaptadores) dentro de cada módulo. Los módulos se comunican entre sí por **eventos de dominio** (bus en memoria) y por **puertos síncronos**, sin importar clases de otros módulos. El detalle está en [`backend/INTERACCIONES.md`](backend/INTERACCIONES.md).
+Monolito modular con **arquitectura hexagonal** (puertos y adaptadores) dentro de cada módulo. Los módulos se comunican entre sí por **eventos de dominio** (bus en memoria) y por **puertos / fachadas síncronas**, sin importar clases de otros módulos. El detalle está en [`backend/INTERACCIONES.md`](backend/INTERACCIONES.md).
 
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
@@ -45,39 +47,31 @@ Monolito modular con **arquitectura hexagonal** (puertos y adaptadores) dentro d
 | Dominio | `domain/` | Reglas de negocio e interfaces (puertos) |
 | Infraestructura | `infrastructure/` | Entidades TypeORM, repositorios y notificadores |
 
-Patrones aplicados: **State** (estados del turno), **Builder** (protocolos de ingreso), **Strategy** (cobertura en facturación), **Repository**, **DTO** y **Observer** (bus de eventos).
+Patrones aplicados: **State** (estados del turno), **Builder** (protocolos de ingreso), **Repository**, **DTO** y **Observer** (bus de eventos).
 
 Concurrencia: bloqueo optimista con columna `version` en turnos, bloqueo pesimista (`FOR UPDATE`) en camas e inventario, `SKIP LOCKED` en la lista de espera e índices únicos parciales en consultorio y guardia.
 
-Tiempo real: **Server-Sent Events** (mapa de camas, alertas de guardia, lista de espera, consultorio).
+Tiempo real: **Server-Sent Events** autenticados (mapa de camas, alertas de guardia, lista de espera, consultorio). El frontend los consume con `fetch` + header `Authorization` (`useEventStream`), porque `EventSource` no permite mandar el token.
 
 ## Estructura del proyecto
 
 ```text
 Proyecto_Hospital/
-├── docs/
-│   └── api/                           # Contratos y endpoints por módulo
-│       ├── iam.md
-│       ├── admision.md
-│       ├── pacientes.md
-│       ├── historia-clinica.md
-│       ├── enfermeria.md
-│       ├── camas.md
-│       └── facturacion.md
 ├── Documentación técnica y arquitectónica — Sistema de Información Hospitalaria.docx
 ├── backend/
 │   ├── src/
 │   │   ├── modules/                   # Un módulo por área, con capas hexagonales
-│   │   │   ├── iam/                   # Usuarios, roles, permisos, JWT
-│   │   │   ├── admision/              # Subcarpetas: pacientes, profesionales,
-│   │   │   │                          #   horarios, turnos, guardia, ingresos-internacion
+│   │   │   ├── admision/              # pacientes, profesionales, horarios,
+│   │   │   │                          #   turnos, guardia, ingresos-internacion
 │   │   │   ├── historia-clinica/      # Alergias, antecedentes, evoluciones, estudios, línea de tiempo
 │   │   │   ├── atencion-enfermeria/   # Internaciones, signos vitales, medicación, notas, protocolos
 │   │   │   ├── recursos-camas/        # Habitaciones, camas, insumos, inventario
 │   │   │   ├── consultorio/           # Ocupación de salas, agenda, notificaciones
-│   │   │   └── facturacion/           # Nomenclador, cargos, facturas, estrategias de cobertura
-│   │   ├── migrations/                # Migraciones de TypeORM
-│   │   ├── shared/                    # Bus de eventos, SSE, errores y errorHandler
+│   │   │   ├── iam/                   # Falta completar
+│   │   │   └── facturacion/           # Falta completar
+│   │   ├── config/                    # Validación de variables de entorno
+│   │   ├── migrations/                # Migraciones de TypeORM (HCE)
+│   │   ├── shared/                    # Bus de eventos, SSE, HTTP auth, errores y errorHandler
 │   │   ├── app.ts                     # Configuración de Express y montaje de rutas
 │   │   ├── container.ts               # Ensamblado de los módulos
 │   │   ├── data-source.ts             # Conexión a PostgreSQL
@@ -94,11 +88,11 @@ Proyecto_Hospital/
     │   │   ├── atencion-enfermeria/
     │   │   ├── recursos-camas/        # camas, habitaciones, insumos
     │   │   ├── consultorio/
-    │   │   └── facturacion/
-    │   ├── shared/                    # ConfirmModal, useEventStream (SSE), validators, formato
+    │   │   └── facturacion/           # Falta completar
+    │   ├── shared/                    # ConfirmModal, useEventStream (SSE), validators, formato, Home/NotFound
     │   ├── stores/                    # Pinia (authStore)
     │   ├── services/                  # Axios (api.js), auth e IAM admin
-    │   ├── views/                     # Login, registro y administración de usuarios y roles
+    │   ├── views/                     # Login y pantallas de administración
     │   ├── router/                    # Router global con guards por autenticación y rol
     │   └── main.js
     ├── tests/                         # Pruebas con Vitest
@@ -157,7 +151,7 @@ cd Proyecto_Hospital
 
 ### 2. Crear la base de datos en PostgreSQL
 
-Solo hay que crear la base de datos vacía. Las tablas se generan automáticamente al iniciar el backend.
+Solo hay que crear la base de datos vacía. Las tablas se pueden generar con `DB_SYNCHRONIZE=true` en desarrollo (ver `.env.example`).
 
 **Opción A: desde la terminal con `psql`**
 
@@ -194,28 +188,36 @@ copy .env.example .env
 
 > En Linux o Mac el comando equivalente es `cp .env.example .env`.
 
-Completar el archivo `.env` con los datos de tu base de datos:
+Completar el archivo `.env` con los datos de tu entorno. Plantilla alineada con `backend/.env.example`:
 
 ```env
+NODE_ENV=development
 PORT=3000
 DB_HOST=localhost
 DB_PORT=5432
 DB_USERNAME=tu_usuario
 DB_PASSWORD=tu_contraseña
 DB_NAME=Proyecto_Hospital
+DB_SYNCHRONIZE=true
+DB_LOGGING=false
 JWT_SECRET=tu_secreto_generado
 JWT_EXPIRES_IN=1h
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+CORS_ORIGINS=http://localhost:5173
 ```
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
 | `PORT` | No (3000) | Puerto del servidor |
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Sí | Conexión a PostgreSQL |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Sí (`DB_HOST`/`DB_PORT` tienen default) | Conexión a PostgreSQL |
 | `JWT_SECRET` | Sí | Secreto para firmar los tokens, de 32 caracteres o más. Si falta o es débil, el servidor no arranca. Generalo con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `JWT_EXPIRES_IN` | No (1h) | Duración del token |
+| `CORS_ORIGINS` | Sí | Orígenes del frontend separados por coma (ej. `http://localhost:5173`). No acepta `*` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Solo para `npm run crear-admin` | Datos del primer administrador |
-| `DB_SYNCHRONIZE` | No (`true`) | Si es `true`, TypeORM crea y modifica las tablas al iniciar |
-| `DB_LOGGING` | No (`true`) | Muestra las consultas SQL en consola |
+| `DB_SYNCHRONIZE` | No (`false` por defecto en código) | Si es `true`, TypeORM crea y modifica las tablas al iniciar. En producción debe ser `false` |
+| `DB_LOGGING` | No (`false`) | Si es `true`, muestra errores/advertencias SQL (no cada consulta) |
+| `RATE_LIMIT_*`, `TRUST_PROXY`, `JSON_LIMIT`, `SSE_*` | No | Límites de rate, proxy y streams (ver `.env.example`) |
 
 Iniciar el servidor en modo desarrollo:
 
@@ -237,7 +239,7 @@ npm run dev
 
 Vite indicará la URL en la terminal (por defecto `http://localhost:5173`).
 
-> El frontend apunta a `http://localhost:3000` (definido en `frontend/src/services/api.js`). Si cambiás el puerto del backend, actualizá esa URL.
+> El frontend apunta a `http://localhost:3000/api/v1` (base en `frontend/src/services/api.js`, sobrescribible con `VITE_API_URL`). Si cambiás el puerto del backend, actualizá esa URL o la variable de entorno.
 
 ### 5. Crear el primer usuario
 
@@ -248,9 +250,9 @@ cd backend
 npm run crear-admin
 ```
 
-Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`. El administrador crea al resto del personal desde **Gestión de Usuarios → Nuevo usuario** y después le asigna sus roles.
+Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`.
 
-Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El sistema es solo para el personal: no hay cuentas de paciente y el rol `Paciente` no se puede asignar.
+> La gestión completa de usuarios/roles forma parte del módulo **IAM**, que **falta completar**.
 
 ## Scripts disponibles
 
@@ -282,46 +284,32 @@ Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `A
 
 ## Rutas de la API
 
-URL base: `http://localhost:3000`. Estos son los prefijos que monta `backend/src/app.ts`:
+URL base de negocio: `http://localhost:3000/api/v1`. Prefijos montados en `backend/src/app.ts`:
 
 | Módulo | Prefijo |
 |---|---|
-| IAM | `/auth`, `/roles`, `/usuarios` (también bajo `/api/v1/iam`) |
-| Pacientes | `/pacientes` |
-| Profesionales y horarios | `/profesionales` |
-| Turnos, entreturnos y lista de espera | `/turnos` |
-| Guardia (triaje) | `/guardia` |
-| Confirmación de ingreso a internación | `/ingresos-internacion` |
-| Historia clínica | `/alergias`, `/antecedentes-familiares`, `/evoluciones-medicas`, `/estudios-medicos`, `/historia-clinica` |
-| Enfermería | `/atencion-enfermeria/{internaciones,signos-vitales,indicaciones,medicaciones,administraciones,notas,protocolos}` |
-| Recursos y camas | `/habitaciones`, `/camas`, `/insumos` |
-| Consultorio | `/consultorio` |
-| Facturación | `/api/facturacion` |
-| Estado del servidor | `/health` |
+| Autenticación (login y rutas IAM) | `/api/v1/auth` — *módulo IAM: falta completar* |
+| Pacientes | `/api/v1/pacientes` |
+| Profesionales y horarios | `/api/v1/profesionales` |
+| Turnos, entreturnos y lista de espera | `/api/v1/turnos` |
+| Guardia (triaje) | `/api/v1/guardia` |
+| Confirmación de ingreso a internación | `/api/v1/ingresos-internacion` |
+| Historia clínica | `/api/v1/alergias`, `/api/v1/antecedentes-familiares`, `/api/v1/evoluciones-medicas`, `/api/v1/estudios-medicos`, `/api/v1/historia-clinica` |
+| Enfermería | `/api/v1/atencion-enfermeria/{internaciones,signos-vitales,indicaciones,medicaciones,administraciones,notas,protocolos}` |
+| Recursos y camas | `/api/v1/habitaciones`, `/api/v1/camas`, `/api/v1/insumos` |
+| Consultorio | `/api/v1/consultorio` |
+| Facturación | `/api/v1/facturacion` — *falta completar* |
+| Estado del servidor | `GET /health` (fuera de `/api/v1`) |
 
-**Streams en tiempo real (SSE):**
+**Streams en tiempo real (SSE, autenticados):**
 
 | Endpoint | Qué emite |
 |---|---|
-| `GET /camas/eventos/stream` | Cambios de estado del mapa de camas |
-| `GET /guardia/alertas/stream` | Código Rojo y alertas de signos vitales |
-| `GET /turnos/espera/alertas/stream` | Promoción desde la lista de espera |
-| `GET /consultorio/habitaciones/stream` | Ocupación de consultorios |
-| `GET /consultorio/profesionales/:id/stream` | Notificaciones y ocupación del profesional |
-
-## Documentación de la API
-
-> **Política documental:** Para evitar conflictos de fusión (*merge conflicts*) en el README, cada integrante debe registrar los nuevos endpoints, modelos y contratos de su módulo en su archivo correspondiente dentro de `docs/api/` como parte del mismo Pull Request en el que se implementa la funcionalidad.
-
-- [Módulo IAM (Identidad y Accesos)](docs/api/iam.md)
-- [Módulo Admisión y Turnos](docs/api/admision.md)
-- [Módulo Pacientes](docs/api/pacientes.md)
-- [Módulo Historia Clínica Electrónica](docs/api/historia-clinica.md)
-- [Módulo Atención y Enfermería](docs/api/enfermeria.md)
-- [Módulo Gestión de Recursos y Camas](docs/api/camas.md)
-- [Módulo Facturación y Administración](docs/api/facturacion.md)
-
-El módulo **Consultorio** todavía no tiene su archivo en `docs/api/`; sus endpoints están descritos en [`backend/INTERACCIONES.md`](backend/INTERACCIONES.md).
+| `GET /api/v1/camas/eventos/stream` | Cambios de estado del mapa de camas |
+| `GET /api/v1/guardia/alertas/stream` | Código Rojo y alertas de signos vitales |
+| `GET /api/v1/turnos/espera/alertas/stream` | Promoción desde la lista de espera |
+| `GET /api/v1/consultorio/habitaciones/stream` | Ocupación de consultorios |
+| `GET /api/v1/consultorio/profesionales/:id/stream` | Notificaciones y ocupación del profesional |
 
 ## Documentación adicional
 
@@ -331,8 +319,8 @@ El módulo **Consultorio** todavía no tiene su archivo en `docs/api/`; sus endp
 
 ## Notas de desarrollo
 
-- `synchronize` de TypeORM está activado por defecto en `backend/src/data-source.ts` y crea o modifica las tablas automáticamente. Es cómodo en desarrollo, pero para producción conviene desactivarlo (`DB_SYNCHRONIZE=false`) y usar migraciones. Las migraciones están en `backend/src/migrations/` (antecedentes familiares, evoluciones médicas y estudios médicos); `package.json` no incluye un script para ejecutarlas.
-- **Autorización:** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto exige un token válido, un usuario activo y el permiso que pide la matriz para esa operación (por ejemplo, `facturacion:liquidar`). Al agregar un recurso nuevo en `app.ts` hay que sumarlo a la matriz (ver [`docs/api/iam.md`](docs/api/iam.md), sección 5).
-- Los streams SSE no requieren token y el bus de eventos es en memoria, sin reintentos.
+- Por defecto en código, `DB_SYNCHRONIZE` y `DB_LOGGING` son `false`. En desarrollo podés poner `DB_SYNCHRONIZE=true` una vez para crear el esquema (como en `.env.example`). En producción debe quedar en `false` y usarse migraciones. Hay migraciones en `backend/src/migrations/` (antecedentes familiares, evoluciones médicas y estudios médicos); `package.json` no incluye un script para ejecutarlas.
+- **Autorización:** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto de `/api/v1` exige JWT válido, sesión activa y permiso según la matriz configurada en el servidor. Los streams SSE también exigen sesión.
+- El bus de eventos es en memoria, sin reintentos.
 - Los archivos `.env` no se suben al repositorio. Usá `.env.example` como plantilla y no incluyas tu `.env` real al compartir el proyecto.
-- Facturación no sigue la estructura de capas del resto: su controlador está en `infrastructure/` y sus servicios usan `AppDataSource` directamente.
+- **IAM** y **Facturación**: falta completar esos módulos.

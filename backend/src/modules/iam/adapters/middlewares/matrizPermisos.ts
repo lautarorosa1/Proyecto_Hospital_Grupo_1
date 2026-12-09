@@ -1,101 +1,169 @@
 import { NextFunction, Request, Response } from 'express';
-import { authorizeRoles } from '../../../../shared/http/auth';
+import { authorizePermission } from '../../../../shared/http/auth';
 import { NombreRol } from '../../domain/Rol';
 
-interface PermisoRecurso {
-  recurso: string;
-  lectura: NombreRol[];
-  escritura: NombreRol[];
+type Operacion = 'leer' | 'crear' | 'modificar' | 'eliminar';
+
+interface PermisosRecurso {
+  leer: NombreRol[];
+  crear: NombreRol[];
+  modificar: NombreRol[];
+  eliminar: NombreRol[];
+  acciones?: Record<string, NombreRol[]>;
 }
 
-export const MATRIZ_PERMISOS: PermisoRecurso[] = [
-  {
-    recurso: '/pacientes',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
-    escritura: ['Recepcionista', 'Administrativo'],
+const OPERACION_POR_METODO: Record<string, Operacion> = {
+  GET: 'leer',
+  POST: 'crear',
+  PUT: 'modificar',
+  PATCH: 'modificar',
+  DELETE: 'eliminar',
+};
+
+export const MATRIZ_PERMISOS: Record<string, PermisosRecurso> = {
+  pacientes: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
+    crear: ['Recepcionista', 'Administrativo'],
+    modificar: ['Recepcionista', 'Administrativo'],
+    eliminar: ['Recepcionista', 'Administrativo'],
   },
-  {
-    recurso: '/profesionales',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
-    escritura: ['Administrativo'],
+  profesionales: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
+    crear: ['Administrativo'],
+    modificar: ['Administrativo'],
+    eliminar: ['Administrativo'],
   },
-  {
-    recurso: '/turnos',
-    lectura: ['Médico', 'Recepcionista', 'Administrativo'],
-    escritura: ['Médico', 'Recepcionista', 'Administrativo'],
+  turnos: {
+    leer: ['Médico', 'Recepcionista', 'Administrativo'],
+    crear: ['Recepcionista', 'Administrativo'],
+    modificar: [],
+    eliminar: [],
+    acciones: {
+      atender: ['Médico'],
+      cancelar: ['Recepcionista', 'Administrativo'],
+    },
   },
-  {
-    recurso: '/guardia',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista'],
-    escritura: ['Enfermero'],
+  guardia: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista'],
+    crear: ['Enfermero'],
+    modificar: [],
+    eliminar: [],
   },
-  {
-    recurso: '/ingresos-internacion',
-    lectura: [],
-    escritura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
+  'ingresos-internacion': {
+    leer: [],
+    crear: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo'],
+    modificar: [],
+    eliminar: [],
   },
-  {
-    recurso: '/alergias',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: ['Médico', 'Enfermero'],
+  alergias: {
+    leer: ['Médico', 'Enfermero'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: ['Médico', 'Enfermero'],
+    eliminar: ['Médico', 'Enfermero'],
   },
-  {
-    recurso: '/antecedentes-familiares',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: ['Médico', 'Enfermero'],
+  'antecedentes-familiares': {
+    leer: ['Médico', 'Enfermero'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: ['Médico', 'Enfermero'],
+    eliminar: ['Médico', 'Enfermero'],
   },
-  {
-    recurso: '/evoluciones-medicas',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: ['Médico', 'Enfermero'],
+  'evoluciones-medicas': {
+    leer: ['Médico', 'Enfermero'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: ['Médico', 'Enfermero'],
+    eliminar: ['Médico', 'Enfermero'],
   },
-  {
-    recurso: '/estudios-medicos',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: ['Médico', 'Enfermero'],
+  'estudios-medicos': {
+    leer: ['Médico', 'Enfermero'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: ['Médico', 'Enfermero'],
+    eliminar: ['Médico', 'Enfermero'],
   },
-  {
-    recurso: '/historia-clinica',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: [],
+  'historia-clinica': {
+    leer: ['Médico', 'Enfermero'],
+    crear: [],
+    modificar: [],
+    eliminar: [],
   },
-  {
-    recurso: '/atencion-enfermeria',
-    lectura: ['Médico', 'Enfermero'],
-    escritura: ['Médico', 'Enfermero'],
+  'atencion-enfermeria': {
+    leer: ['Médico', 'Enfermero'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: ['Médico', 'Enfermero'],
+    eliminar: ['Médico', 'Enfermero'],
   },
-  {
-    recurso: '/consultorio',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
-    escritura: ['Médico', 'Enfermero'],
+  consultorio: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
+    crear: ['Médico', 'Enfermero'],
+    modificar: [],
+    eliminar: [],
   },
-  {
-    recurso: '/camas',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
-    escritura: ['Médico', 'Enfermero', 'Administrativo', 'Maestranza'],
+  camas: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
+    crear: ['Administrativo'],
+    modificar: ['Enfermero', 'Administrativo', 'Maestranza'],
+    eliminar: [],
+    acciones: {
+      asignaciones: ['Médico', 'Enfermero'],
+      limpieza: [],
+    },
   },
-  {
-    recurso: '/habitaciones',
-    lectura: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
-    escritura: ['Administrativo'],
+  habitaciones: {
+    leer: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'],
+    crear: ['Administrativo'],
+    modificar: ['Administrativo'],
+    eliminar: ['Administrativo'],
   },
-  {
-    recurso: '/insumos',
-    lectura: ['Médico', 'Enfermero', 'Administrativo'],
-    escritura: ['Enfermero', 'Administrativo'],
+  insumos: {
+    leer: ['Médico', 'Enfermero', 'Administrativo'],
+    crear: ['Enfermero', 'Administrativo'],
+    modificar: ['Enfermero', 'Administrativo'],
+    eliminar: ['Enfermero', 'Administrativo'],
   },
-  {
-    recurso: '/api/facturacion',
-    lectura: ['Administrativo'],
-    escritura: ['Administrativo'],
+  facturacion: {
+    leer: ['Administrativo'],
+    crear: ['Administrativo'],
+    modificar: ['Administrativo'],
+    eliminar: ['Administrativo'],
+    acciones: {
+      liquidar: ['Administrativo'],
+    },
   },
-];
+};
+
+export function permisosDeRoles(roles: string[]): string[] {
+  const permisos: string[] = [];
+
+  for (const [recurso, p] of Object.entries(MATRIZ_PERMISOS)) {
+    const operaciones = {
+      leer: p.leer,
+      crear: p.crear,
+      modificar: p.modificar,
+      eliminar: p.eliminar,
+      ...p.acciones,
+    };
+
+    for (const [operacion, rolesPermitidos] of Object.entries(operaciones)) {
+      if (rolesPermitidos.some((rol) => roles.includes(rol))) {
+        permisos.push(`${recurso}:${operacion}`);
+      }
+    }
+  }
+
+  return permisos;
+}
+
+export function permisoRequerido(metodo: string, ruta: string): string {
+  const partes = ruta.toLowerCase().split('/').filter(Boolean);
+  const recurso = partes[0] ?? '';
+  const ultimaParte = partes[partes.length - 1] ?? '';
+  const acciones = MATRIZ_PERMISOS[recurso]?.acciones ?? {};
+
+  if (Object.keys(acciones).includes(ultimaParte)) {
+    return `${recurso}:${ultimaParte}`;
+  }
+  return `${recurso}:${OPERACION_POR_METODO[metodo]}`;
+}
 
 export function autorizarPorMatriz(req: Request, res: Response, next: NextFunction) {
-  const permiso = MATRIZ_PERMISOS.find(
-    (p) => req.path === p.recurso || req.path.startsWith(`${p.recurso}/`),
-  );
-  const roles = req.method === 'GET' ? permiso?.lectura : permiso?.escritura;
-
-  return authorizeRoles(...(roles ?? []))(req, res, next);
+  return authorizePermission(permisoRequerido(req.method, req.path))(req, res, next);
 }

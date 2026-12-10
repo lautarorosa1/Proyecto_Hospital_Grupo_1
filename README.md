@@ -1,19 +1,19 @@
 # Proyecto Hospital
 
-Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y módulos clínicos/administrativos conectados por eventos.
+Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y administración de usuarios y roles.
 
-> **Pendiente:** los módulos **IAM** y **Facturación** están presentes en el repositorio pero **falta completarlos**. El resto de este README documenta solo lo que está operativo hoy.
+> **Pendiente:** el módulo **Facturación** está presente en el repositorio pero **falta completarlo**.
 
 ## Funcionalidades
 
 | Módulo | Qué incluye |
 |---|---|
+| **IAM** | Login con JWT, alta de usuarios por el administrador (sin registro público), roles del personal (RBAC), matriz de permisos por recurso/operación, gestión de usuarios y roles, logout con invalidación de sesión |
 | **Admisión** | Pacientes, profesionales y horarios, turnos con reserva segura, entreturnos, lista de espera, guardia con triaje y confirmación de ingreso a internación |
 | **Historia Clínica (HCE)** | Alergias, antecedentes familiares, evoluciones médicas, estudios médicos y línea de tiempo del paciente |
 | **Atención y Enfermería** | Internaciones, signos vitales (con alerta), indicaciones, medicaciones y administración de dosis, notas de enfermería, protocolos de ingreso |
 | **Recursos y Camas** | Habitaciones (internación o consultorio), mapa de camas en vivo, asignación y estados de cama, insumos y stock |
 | **Consultorio** | Ocupación de consultorios, agenda del día, sala de espera y notificaciones del profesional |
-| **IAM** | *Falta completar* |
 | **Facturación** | *Falta completar* |
 
 ## Tecnologías
@@ -67,7 +67,7 @@ Proyecto_Hospital/
 │   │   │   ├── atencion-enfermeria/   # Internaciones, signos vitales, medicación, notas, protocolos
 │   │   │   ├── recursos-camas/        # Habitaciones, camas, insumos, inventario
 │   │   │   ├── consultorio/           # Ocupación de salas, agenda, notificaciones
-│   │   │   ├── iam/                   # Falta completar
+│   │   │   ├── iam/                   # Usuarios, roles, permisos, JWT, matriz RBAC
 │   │   │   └── facturacion/           # Falta completar
 │   │   ├── config/                    # Validación de variables de entorno
 │   │   ├── migrations/                # Migraciones de TypeORM (HCE)
@@ -92,7 +92,7 @@ Proyecto_Hospital/
     │   ├── shared/                    # ConfirmModal, useEventStream (SSE), validators, formato, Home/NotFound
     │   ├── stores/                    # Pinia (authStore)
     │   ├── services/                  # Axios (api.js), auth e IAM admin
-    │   ├── views/                     # Login y pantallas de administración
+    │   ├── views/                     # Login y administración IAM (usuarios, roles)
     │   ├── router/                    # Router global con guards por autenticación y rol
     │   └── main.js
     ├── tests/                         # Pruebas con Vitest
@@ -250,9 +250,9 @@ cd backend
 npm run crear-admin
 ```
 
-Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`.
+Después borrá `ADMIN_PASSWORD` del `.env` e iniciá sesión en `http://localhost:5173/login`. El administrador crea al resto del personal desde **Gestión de Usuarios → Nuevo usuario** y después le asigna sus roles.
 
-> La gestión completa de usuarios/roles forma parte del módulo **IAM**, que **falta completar**.
+Roles del personal: `Administrador`, `Médico`, `Enfermero`, `Recepcionista`, `Administrativo` y `Maestranza`. El sistema es solo para el personal: no hay cuentas de paciente y el rol `Paciente` no se puede asignar.
 
 ## Scripts disponibles
 
@@ -288,7 +288,7 @@ URL base de negocio: `http://localhost:3000/api/v1`. Prefijos montados en `backe
 
 | Módulo | Prefijo |
 |---|---|
-| Autenticación (login y rutas IAM) | `/api/v1/auth` — *módulo IAM: falta completar* |
+| IAM | `/api/v1/auth` (login público; `/me`, `/logout`, `/usuarios`, `/roles` autenticados) |
 | Pacientes | `/api/v1/pacientes` |
 | Profesionales y horarios | `/api/v1/profesionales` |
 | Turnos, entreturnos y lista de espera | `/api/v1/turnos` |
@@ -320,7 +320,7 @@ URL base de negocio: `http://localhost:3000/api/v1`. Prefijos montados en `backe
 ## Notas de desarrollo
 
 - Por defecto en código, `DB_SYNCHRONIZE` y `DB_LOGGING` son `false`. En desarrollo podés poner `DB_SYNCHRONIZE=true` una vez para crear el esquema (como en `.env.example`). En producción debe quedar en `false` y usarse migraciones. Hay migraciones en `backend/src/migrations/` (antecedentes familiares, evoluciones médicas y estudios médicos); `package.json` no incluye un script para ejecutarlas.
-- **Autorización:** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto de `/api/v1` exige JWT válido, sesión activa y permiso según la matriz configurada en el servidor. Los streams SSE también exigen sesión.
+- **Autorización (IAM):** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto de `/api/v1` exige JWT válido, sesión activa (`tokenVersion`) y permiso según la matriz de roles por recurso/operación (`matrizPermisos.ts`). El frontend replica el control con guards de Vue Router y `authStore`. Los streams SSE también exigen sesión.
 - El bus de eventos es en memoria, sin reintentos.
 - Los archivos `.env` no se suben al repositorio. Usá `.env.example` como plantilla y no incluyas tu `.env` real al compartir el proyecto.
-- **IAM** y **Facturación**: falta completar esos módulos.
+- **Facturación**: falta completar ese módulo.

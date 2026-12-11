@@ -51,9 +51,4 @@ export class AlergiaRepository implements IAlergiaRepository {
 
     return this.toDomain(saved);
   }
-
-  async delete(id: number): Promise<boolean> {
-    const result = await this.repo.delete(id);
-    return (result.affected ?? 0) > 0;
-  }
 }

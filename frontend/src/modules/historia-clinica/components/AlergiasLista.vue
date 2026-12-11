@@ -1,5 +1,4 @@
 
-
 <script setup>
 defineProps({
   alergias: {
@@ -8,19 +7,12 @@ defineProps({
   },
 })
 
-
-const emit = defineEmits(['editar', 'eliminar'])
-
-function eliminarAlergia(alergia) {
-  emit('eliminar', alergia)
-}
-
+const emit = defineEmits(['editar'])
 
 function editarAlergia(alergia) {
   emit('editar', alergia)
 }
 </script>
-
 
 <template>
   <section class="listado">
@@ -56,31 +48,17 @@ function editarAlergia(alergia) {
                 {{ alergia.severidad }}
               </span>
             </td>
-            
-<td>
+ <td>
   <div class="acciones">
-   
-<button
-  type="button"
-  class="editar"
-  @click="editarAlergia(alergia)"
->
-  Editar
-</button>
-
-
-    
-<button
-  type="button"
-  class="eliminar"
-  @click="eliminarAlergia(alergia)"
->
-  Eliminar
-</button>
-
+    <button
+      type="button"
+      class="editar"
+      @click="editarAlergia(alergia)"
+    >
+      Editar
+    </button>
   </div>
 </td>
-
           </tr>
         </tbody>
       </table>

@@ -118,14 +118,6 @@ async function guardarAlergia(datos) {
     guardando.value = false
   }
 }
-
-// Las alergias no se eliminan de la historia clínica.
-function eliminarAlergia() {
-  mensaje.value = ''
-  error.value =
-    'Las alergias no se eliminan de la historia clínica. Si hubo un error, editá el registro.'
-}
-
 onMounted(cargarPaciente)
 </script>
 
@@ -186,7 +178,6 @@ onMounted(cargarPaciente)
         v-if="paciente"
         :alergias="alergias"
         @editar="editarAlergia"
-        @eliminar="eliminarAlergia"
       />
     </section>
   </main>

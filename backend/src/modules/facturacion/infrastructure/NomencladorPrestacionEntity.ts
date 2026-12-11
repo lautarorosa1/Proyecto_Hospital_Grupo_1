@@ -1,12 +1,12 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
 
 @Entity('nomenclador_prestaciones')
-export class NomencladorPrestacion {
+export class NomencladorPrestacionEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
   @Column({ type: 'varchar', length: 50, unique: true })
-  codigo!: string; // Ej: 'CONS-001', 'MED-PARACETAMOL-500'
+  codigo!: string;
 
   @Column({ type: 'varchar', length: 150 })
   descripcion!: string;

@@ -5,8 +5,8 @@ import {
 } from '../../../../shared/domain/events/DomainEvents';
 import type { IngresoGuardia } from '../domain/IngresoGuardia';
 import type { IGuardiaNotificador } from '../domain/IGuardiaNotificador';
-import type { Paciente } from '../../pacientes/domain/Paciente';
 import { etiquetaDe } from '../domain/NivelTriaje';
+import type { PacienteDeGuardia } from '../domain/ports';
 
 /** Alias histórico: el contrato vive ahora en el catálogo de eventos compartido. */
 export type AlertaRiesgoVitalEvento = AlertaRiesgoVitalPayload;
@@ -17,7 +17,7 @@ export class GuardiaNotificador implements IGuardiaNotificador {
 
   alertaRiesgoVital(
     ingreso: IngresoGuardia,
-    paciente: Paciente,
+    paciente: PacienteDeGuardia,
     medicosIds: number[],
   ): void {
     const evento: AlertaRiesgoVitalPayload = {

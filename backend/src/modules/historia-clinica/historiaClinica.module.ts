@@ -1,8 +1,11 @@
 
 import { AppDataSource } from '../../data-source';
 
-import { PacienteEntity } from '../admision/pacientes/infrastructure/PacienteEntity';
-import { PacienteRepository } from '../admision/pacientes/infrastructure/PacienteRepository';
+// Colaboradores de otros módulos: solo a través de su fachada pública (`api`)
+import { pacienteModule } from '../admision/pacientes/paciente.module';
+import { profesionalModule } from '../admision/profesionales/profesional.module';
+import { AccesoPacienteService } from './application/AccesoPacienteService';
+import { crearGuardasPaciente } from './adapters/guardasPaciente';
 
 import { AlergiaEntity } from './infrastructure/AlergiaEntity';
 import { AlergiaRepository } from './infrastructure/AlergiaRepository';
@@ -42,9 +45,10 @@ import type { IEventBus } from '../../shared/domain/events/IEventBus';
 import { DomainEvents } from '../../shared/domain/events/DomainEvents';
 
 // Repositorio de pacientes
-const pacienteRepository = new PacienteRepository(
-  AppDataSource.getRepository(PacienteEntity)
-);
+// Relación asistencial profesional ↔ paciente. Las consultas viven en los módulos dueños del
+// dato (Turnos, Enfermería, Guardia); la raíz de composición las inyecta con `definirRelaciones`.
+const accesoPacienteService = new AccesoPacienteService();
+const profesionalRepository = profesionalModule.api;
 
 // Alergias
 const alergiaRepository = new AlergiaRepository(
@@ -52,9 +56,14 @@ const alergiaRepository = new AlergiaRepository(
 );
 const alergiaService = new AlergiaService(
   alergiaRepository,
-  pacienteRepository
+  pacienteModule.api
 );
 const alergiaController = new AlergiaController(alergiaService);
+const guardasAlergia = crearGuardasPaciente(
+  profesionalRepository,
+  accesoPacienteService,
+  (id) => alergiaService.obtenerPorId(id)
+);
 
 // Antecedentes familiares
 const antecedenteFamiliarRepository = new AntecedenteFamiliarRepository(
@@ -62,10 +71,15 @@ const antecedenteFamiliarRepository = new AntecedenteFamiliarRepository(
 );
 const antecedenteFamiliarService = new AntecedenteFamiliarService(
   antecedenteFamiliarRepository,
-  pacienteRepository
+  pacienteModule.api
 );
 const antecedenteFamiliarController = new AntecedenteFamiliarController(
   antecedenteFamiliarService
+);
+const guardasAntecedente = crearGuardasPaciente(
+  profesionalRepository,
+  accesoPacienteService,
+  (id) => antecedenteFamiliarService.obtenerPorId(id)
 );
 
 // Evoluciones médicas
@@ -74,10 +88,15 @@ const evolucionMedicaRepository = new EvolucionMedicaRepository(
 );
 const evolucionMedicaService = new EvolucionMedicaService(
   evolucionMedicaRepository,
-  pacienteRepository
+  pacienteModule.api
 );
 const evolucionMedicaController = new EvolucionMedicaController(
   evolucionMedicaService
+);
+const guardasEvolucion = crearGuardasPaciente(
+  profesionalRepository,
+  accesoPacienteService,
+  (id) => evolucionMedicaService.obtenerPorId(id)
 );
 
 // Estudios médicos
@@ -86,10 +105,15 @@ const estudioMedicoRepository = new EstudioMedicoRepository(
 );
 const estudioMedicoService = new EstudioMedicoService(
   estudioMedicoRepository,
-  pacienteRepository
+  pacienteModule.api
 );
 const estudioMedicoController = new EstudioMedicoController(
   estudioMedicoService
+);
+const guardasEstudio = crearGuardasPaciente(
+  profesionalRepository,
+  accesoPacienteService,
+  (id) => estudioMedicoService.obtenerPorId(id)
 );
 
 // Línea de tiempo clínica (eventos de Admisión y Enfermería)
@@ -98,10 +122,14 @@ const eventoClinicoRepository = new EventoClinicoRepository(
 );
 const eventoClinicoService = new EventoClinicoService(
   eventoClinicoRepository,
-  pacienteRepository
+  pacienteModule.api
 );
 const eventoClinicoController = new EventoClinicoController(
   eventoClinicoService
+);
+const guardasEvento = crearGuardasPaciente(
+  profesionalRepository,
+  accesoPacienteService
 );
 
 /**
@@ -161,29 +189,41 @@ export function suscribirHistoriaClinica(bus: IEventBus): void {
 }
 
  // Módulo de Historia Clínica
+/** Fachada pública de Historia Clínica para otros módulos (solo lectura). */
+const api = {
+  /** Alergias registradas del paciente. */
+  obtenerAlergias: (pacienteId: number) => alergiaService.obtenerPorPaciente(pacienteId),
+};
+
 export const historiaClinicaModule = {
+  api,
+  accesoPaciente: accesoPacienteService,
   // Alergias
   controller: alergiaController,
-  routes: createAlergiaRoutes(alergiaController),
+  routes: createAlergiaRoutes(alergiaController, guardasAlergia),
   alergiaService,
   eventoClinicoService,
   // Antecedentes familiares
   antecedenteFamiliarRoutes: createAntecedenteFamiliarRoutes(
-    antecedenteFamiliarController
+    antecedenteFamiliarController,
+    guardasAntecedente
   ),
 
   // Evoluciones médicas
   evolucionMedicaRoutes: createEvolucionMedicaRoutes(
-    evolucionMedicaController
+    evolucionMedicaController,
+    guardasEvolucion
   ),
 
   // Estudios médicos
   estudioMedicoRoutes: createEstudioMedicoRoutes(
-    estudioMedicoController
+    estudioMedicoController,
+    guardasEstudio
   ),
 
   // Eventos clínicos (línea de tiempo)
   eventosRoutes: createEventoClinicoRoutes(
-    eventoClinicoController
+    eventoClinicoController,
+    guardasEvento
   ),
 };

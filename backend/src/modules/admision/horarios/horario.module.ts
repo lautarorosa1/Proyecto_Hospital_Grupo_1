@@ -5,20 +5,23 @@ import { HorarioService } from './application/HorarioService';
 import { HorarioController } from './adapters/HorarioController';
 import { createHorarioRoutes } from './adapters/horarioRoutes';
 
-import { ProfesionalEntity } from '../profesionales/infrastructure/ProfesionalEntity';
-import { ProfesionalRepository } from '../profesionales/infrastructure/ProfesionalRepository';
+import { profesionalModule } from '../profesionales/profesional.module';
 
 const horarioRepository = new HorarioRepository(
   AppDataSource.getRepository(HorarioProfesionalEntity),
 );
-const profesionalRepository = new ProfesionalRepository(
-  AppDataSource.getRepository(ProfesionalEntity),
-);
-
-const horarioService = new HorarioService(horarioRepository, profesionalRepository);
+const horarioService = new HorarioService(horarioRepository, profesionalModule.api);
 const horarioController = new HorarioController(horarioService);
 
+/** Fachada pública de Horarios para otros módulos (solo lectura). */
+const api = {
+  findByProfesional: (profesionalId: number) => horarioRepository.findByProfesional(profesionalId),
+  findByProfesionalYDia: (profesionalId: number, diaSemana: number) =>
+    horarioRepository.findByProfesionalYDia(profesionalId, diaSemana),
+};
+
 export const horarioModule = {
+  api,
   controller: horarioController,
   routes: createHorarioRoutes(horarioController),
 };

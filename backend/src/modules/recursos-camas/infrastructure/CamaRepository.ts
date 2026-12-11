@@ -126,7 +126,7 @@ export class CamaRepository implements ICamaRepository {
   async asignar(input: {
     camaId: number;
     pacienteId: number;
-    usuarioId: number;
+    usuarioId: string;
   }): Promise<ResultadoCambioCama> {
     return this.dataSource.transaction<ResultadoCambioCama>(async (manager) => {
       const cama = await manager.findOne(CamaEntity, {
@@ -181,7 +181,7 @@ export class CamaRepository implements ICamaRepository {
   async cambiarEstado(input: {
     camaId: number;
     estadoNuevo: EstadoCama;
-    usuarioId: number;
+    usuarioId: string;
   }): Promise<ResultadoCambioCama> {
     return this.dataSource.transaction<ResultadoCambioCama>(async (manager) => {
       const cama = await manager.findOne(CamaEntity, {

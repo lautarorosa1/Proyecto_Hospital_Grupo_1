@@ -3,21 +3,10 @@ export type NombreRol =
   | 'Médico'
   | 'Enfermero'
   | 'Recepcionista'
-  | 'Paciente'
   | 'Administrativo'
   | 'Maestranza';
 
 export const ROLES_VALIDOS: NombreRol[] = [
-  'Administrador',
-  'Médico',
-  'Enfermero',
-  'Recepcionista',
-  'Paciente',
-  'Administrativo',
-  'Maestranza',
-];
-
-export const ROLES_REGISTRO: NombreRol[] = [
   'Administrador',
   'Médico',
   'Enfermero',
@@ -47,6 +36,7 @@ export interface Usuario {
   email: string;
   passwordHash: string;
   activo: boolean;
+  tokenVersion: number;
   fechaCreacion: Date;
   roles: Rol[];
 }

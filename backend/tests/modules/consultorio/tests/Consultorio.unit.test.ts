@@ -71,7 +71,7 @@ function servicio() {
 // ---------- Ocupación de consultorios ----------
 test('El profesional abre un consultorio: queda ocupado y se publica el evento', async () => {
   const { service, bus } = servicio();
-  const r = await service.abrir({ profesionalId: 1, habitacionId: 1 });
+  const r = await service.abrir(1, { habitacionId: 1 });
   assert.equal(r.habitacion.numero, 'C1');
   assert.equal(bus.de(DomainEvents.CONSULTORIO_OCUPADO).length, 1);
 
@@ -84,24 +84,24 @@ test('El profesional abre un consultorio: queda ocupado y se publica el evento',
 
 test('No se puede abrir una habitación de internación ni con un profesional inactivo o inexistente', async () => {
   const { service } = servicio();
-  await assert.rejects(() => service.abrir({ profesionalId: 1, habitacionId: 3 }), /internación, no un consultorio/);
-  await assert.rejects(() => service.abrir({ profesionalId: 3, habitacionId: 1 }), /no está activo/);
-  await assert.rejects(() => service.abrir({ profesionalId: 99, habitacionId: 1 }), /Profesional not found/);
-  await assert.rejects(() => service.abrir({ profesionalId: 1, habitacionId: 99 }), /Habitación no encontrada/);
+  await assert.rejects(() => service.abrir(1, { habitacionId: 3 }), /internación, no un consultorio/);
+  await assert.rejects(() => service.abrir(3, { habitacionId: 1 }), /no está activo/);
+  await assert.rejects(() => service.abrir(99, { habitacionId: 1 }), /Profesional not found/);
+  await assert.rejects(() => service.abrir(1, { habitacionId: 99 }), /Habitación no encontrada/);
 });
 
 test('Un consultorio ocupado rechaza a otro profesional y un profesional no ocupa dos salas', async () => {
   const { service } = servicio();
-  await service.abrir({ profesionalId: 1, habitacionId: 1 });
-  await assert.rejects(() => service.abrir({ profesionalId: 2, habitacionId: 1 }), /ocupado por Ap1, Dr1/);
-  await assert.rejects(() => service.abrir({ profesionalId: 1, habitacionId: 2 }), /ya tiene abierto el consultorio C1/);
+  await service.abrir(1, { habitacionId: 1 });
+  await assert.rejects(() => service.abrir(2, { habitacionId: 1 }), /ocupado por Ap1, Dr1/);
+  await assert.rejects(() => service.abrir(1, { habitacionId: 2 }), /ya tiene abierto el consultorio C1/);
 });
 
 test('Dos profesionales abren la misma sala a la vez: solo uno gana', async () => {
   const { service } = servicio();
   const r = await Promise.allSettled([
-    service.abrir({ profesionalId: 1, habitacionId: 1 }),
-    service.abrir({ profesionalId: 2, habitacionId: 1 }),
+    service.abrir(1, { habitacionId: 1 }),
+    service.abrir(2, { habitacionId: 1 }),
   ]);
   assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1);
   assert.equal(r.filter((x) => x.status === 'rejected').length, 1);
@@ -109,11 +109,11 @@ test('Dos profesionales abren la misma sala a la vez: solo uno gana', async () =
 
 test('Cerrar libera la sala para otro profesional y publica el evento', async () => {
   const { service, bus } = servicio();
-  await service.abrir({ profesionalId: 1, habitacionId: 1 });
+  await service.abrir(1, { habitacionId: 1 });
   await service.cerrar(1);
   assert.equal(bus.de(DomainEvents.CONSULTORIO_LIBERADO).length, 1);
   assert.equal(await service.actual(1), null);
-  await service.abrir({ profesionalId: 2, habitacionId: 1 }); // ahora sí
+  await service.abrir(2, { habitacionId: 1 }); // ahora sí
   await assert.rejects(() => service.cerrar(1), /no tiene un consultorio abierto/);
 });
 

@@ -8,7 +8,8 @@ export class FinalizarInternacion {
     private readonly eventos?: IEventosEnfermeria
   ) {}
 
-  async ejecutar(id: number, usuarioId?: number): Promise<Internacion> {
+  /** `usuarioId`: usuario autenticado que da el alta (viene de req.user, no del cliente). */
+  async ejecutar(id: number, usuarioId?: string): Promise<Internacion> {
     const internacion = await this.repositorio.findById(id);
 
     if (!internacion) {

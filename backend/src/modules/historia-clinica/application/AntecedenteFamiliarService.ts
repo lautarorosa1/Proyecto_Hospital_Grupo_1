@@ -1,7 +1,7 @@
 import type { AntecedenteFamiliar } from '../domain/AntecedenteFamiliar';
 import type { IAntecedenteFamiliarRepository } from '../domain/IAntecedenteFamiliarRepository';
-import type { IPacienteRepository } from '../../admision/pacientes/domain/IPacienteRepository';
 import { BadRequestError, NotFoundError } from '../../../shared/errors';
+import type { IPacientesPort } from '../domain/ports';
 
 type DatosAntecedente = {
   pacienteId: number;
@@ -17,7 +17,7 @@ type ActualizarAntecedente = Partial<
 export class AntecedenteFamiliarService {
   constructor(
     private readonly antecedenteRepository: IAntecedenteFamiliarRepository,
-    private readonly pacienteRepository: IPacienteRepository
+    private readonly pacienteRepository: IPacientesPort
   ) {}
 
   async obtenerPorPaciente(pacienteId: number): Promise<AntecedenteFamiliar[]> {

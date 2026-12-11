@@ -10,22 +10,13 @@ import { GuardiaController } from './adapters/GuardiaController';
 import { AlertasGuardiaStream } from './adapters/AlertasGuardiaStream';
 import { createGuardiaRoutes } from './adapters/guardiaRoutes';
 
-// Dependencias de otros submódulos de admisión
-import { PacienteEntity } from '../pacientes/infrastructure/PacienteEntity';
-import { PacienteRepository } from '../pacientes/infrastructure/PacienteRepository';
-import { ProfesionalEntity } from '../profesionales/infrastructure/ProfesionalEntity';
-import { ProfesionalRepository } from '../profesionales/infrastructure/ProfesionalRepository';
+// Colaboradores de otros submódulos: solo a través de su fachada pública (`api`)
+import { pacienteModule } from '../pacientes/paciente.module';
+import { profesionalModule } from '../profesionales/profesional.module';
 
 const ingresoRepository = new IngresoGuardiaRepository(
   AppDataSource.getRepository(IngresoGuardiaEntity),
 );
-const pacienteRepository = new PacienteRepository(
-  AppDataSource.getRepository(PacienteEntity),
-);
-const profesionalRepository = new ProfesionalRepository(
-  AppDataSource.getRepository(ProfesionalEntity),
-);
-
 const guardiaNotificador = new GuardiaNotificador(eventBus);
 
 // Los monitores de los médicos reciben la alerta por SSE (GET /guardia/alertas/stream).
@@ -47,13 +38,21 @@ export function suscribirGuardia(bus: IEventBus): void {
 
 const guardiaService = new GuardiaService(
   ingresoRepository,
-  pacienteRepository,
-  profesionalRepository,
+  pacienteModule.api,
+  profesionalModule.api,
   guardiaNotificador,
 );
 const guardiaController = new GuardiaController(guardiaService);
 
+/** Fachada pública de Guardia para otros módulos (solo lectura). */
+const api = {
+  /** ¿El paciente está en la guardia (en espera o en atención)? */
+  tieneIngresoActivo: async (pacienteId: number): Promise<boolean> =>
+    (await ingresoRepository.findActivoByPaciente(pacienteId)) !== null,
+};
+
 export const guardiaModule = {
+  api,
   controller: guardiaController,
-  routes: createGuardiaRoutes(guardiaController, alertasStream),
+  routes: createGuardiaRoutes(guardiaController, alertasStream, profesionalModule.api),
 };

@@ -26,6 +26,13 @@ export interface AuthResponseDto {
   usuario: UsuarioProfileDto;
 }
 
+export interface CreateUsuarioDto {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+}
+
 export interface UpdateUsuarioDto {
   nombre?: string;
   apellido?: string;

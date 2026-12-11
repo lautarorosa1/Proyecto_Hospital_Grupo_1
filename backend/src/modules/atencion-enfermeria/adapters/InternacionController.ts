@@ -3,6 +3,7 @@ import { RegistrarInternacion } from '../application/RegistrarInternacion';
 import { ConsultarInternaciones } from '../application/ConsultarInternaciones';
 import { FinalizarInternacion } from '../application/FinalizarInternacion';
 import { statusDe } from '../../../shared/errors';
+import { usuarioAutenticado } from '../../../shared/http/actor';
 
 export class InternacionController {
   constructor(
@@ -24,7 +25,18 @@ export class InternacionController {
   // genera el protocolo de cuidados según el tipo de ingreso)
   async crear(req: Request, res: Response): Promise<void> {
     try {
-      const internacion = await this.registrarInternacion.ejecutar(req.body);
+      // Solo los campos que el cliente puede definir: el estado, la cama y el id los
+      // fija el sistema (la cama la asigna Recursos y Camas, no el cliente).
+      const { pacienteId, fechaIngreso, motivoIngreso, observaciones, tipoIngreso } =
+        req.body ?? {};
+      const internacion = await this.registrarInternacion.ejecutar({
+        pacienteId,
+        fechaIngreso,
+        motivoIngreso,
+        observaciones,
+        tipoIngreso,
+        estado: 'ACTIVA',
+      });
 
       res.status(201).json({
         mensaje: 'Internación registrada correctamente.',
@@ -79,17 +91,12 @@ export class InternacionController {
       return;
     }
 
-    const usuarioId = req.body?.usuarioId;
-    if (
-      usuarioId !== undefined &&
-      (!Number.isInteger(usuarioId) || usuarioId <= 0)
-    ) {
-      res.status(400).json({ error: 'usuarioId debe ser un entero positivo.' });
-      return;
-    }
-
     try {
-      const internacion = await this.finalizarInternacion.ejecutar(id, usuarioId);
+      // El usuario del alta es SIEMPRE el autenticado: un usuarioId del body se ignora.
+      const internacion = await this.finalizarInternacion.ejecutar(
+        id,
+        usuarioAutenticado(req)
+      );
       res.status(200).json({
         mensaje: 'Alta registrada correctamente.',
         data: internacion,

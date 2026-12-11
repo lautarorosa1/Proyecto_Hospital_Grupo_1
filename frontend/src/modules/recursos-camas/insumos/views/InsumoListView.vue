@@ -38,7 +38,7 @@
               <td class="px-4 py-3">{{ i.nombre }}</td>
               <td class="px-4 py-3">{{ i.stock_actual }}</td>
               <td class="px-4 py-3">{{ i.unidad_medida }}</td>
-              <td class="px-4 py-3">${{ Number(i.precio).toFixed(2) }}</td>
+              <td class="px-4 py-3">${{ formatPrecio(i.precio) }}</td>
               <td class="px-4 py-3">
                 <div class="flex flex-wrap gap-2">
                   <router-link :to="`/insumos/${i.id}/editar-stock`">
@@ -86,6 +86,12 @@ const insumos = ref([])
 const errorConexion = ref(false)
 const mostrarModal = ref(false)
 const seleccionado = ref(null)
+
+const formatPrecio = (valor) =>
+  Number(valor).toLocaleString('es-AR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 
 const cargar = async () => {
   try {

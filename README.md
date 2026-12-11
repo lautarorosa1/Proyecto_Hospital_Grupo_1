@@ -1,8 +1,6 @@
 # Proyecto Hospital
 
-Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y administración de usuarios y roles.
-
-> **Pendiente:** el módulo **Facturación** está presente en el repositorio pero **falta completarlo**.
+Sistema de Información Hospitalaria: aplicación web full stack que digitaliza la operación diaria de un hospital. Cubre el circuito **paciente → turno o guardia → internación → cama → enfermería → facturación**, con control de concurrencia en reservas y asignaciones, avisos en tiempo real y administración de usuarios y roles.
 
 ## Funcionalidades
 
@@ -14,7 +12,7 @@ Sistema de Información Hospitalaria: aplicación web full stack que digitaliza 
 | **Atención y Enfermería** | Internaciones, signos vitales (con alerta), indicaciones, medicaciones y administración de dosis, notas de enfermería, protocolos de ingreso |
 | **Recursos y Camas** | Habitaciones (internación o consultorio), mapa de camas en vivo, asignación y estados de cama, insumos y stock |
 | **Consultorio** | Ocupación de consultorios, agenda del día, sala de espera y notificaciones del profesional |
-| **Facturación** | *Falta completar* |
+| **Facturación** | Nomenclador de prestaciones, cargos, cálculo por cobertura (pública, prepaga, particular) con patrón Strategy, cuenta corriente del paciente, liquidación y emisión de facturas |
 
 ## Tecnologías
 
@@ -47,7 +45,7 @@ Monolito modular con **arquitectura hexagonal** (puertos y adaptadores) dentro d
 | Dominio | `domain/` | Reglas de negocio e interfaces (puertos) |
 | Infraestructura | `infrastructure/` | Entidades TypeORM, repositorios y notificadores |
 
-Patrones aplicados: **State** (estados del turno), **Builder** (protocolos de ingreso), **Repository**, **DTO** y **Observer** (bus de eventos).
+Patrones aplicados: **State** (estados del turno), **Builder** (protocolos de ingreso), **Strategy** (cobertura en facturación), **Repository**, **DTO** y **Observer** (bus de eventos).
 
 Concurrencia: bloqueo optimista con columna `version` en turnos, bloqueo pesimista (`FOR UPDATE`) en camas e inventario, `SKIP LOCKED` en la lista de espera e índices únicos parciales en consultorio y guardia.
 
@@ -68,7 +66,7 @@ Proyecto_Hospital/
 │   │   │   ├── recursos-camas/        # Habitaciones, camas, insumos, inventario
 │   │   │   ├── consultorio/           # Ocupación de salas, agenda, notificaciones
 │   │   │   ├── iam/                   # Usuarios, roles, permisos, JWT, matriz RBAC
-│   │   │   └── facturacion/           # Falta completar
+│   │   │   └── facturacion/           # Nomenclador, cargos, facturas, estrategias de cobertura
 │   │   ├── config/                    # Validación de variables de entorno
 │   │   ├── migrations/                # Migraciones de TypeORM (HCE)
 │   │   ├── shared/                    # Bus de eventos, SSE, HTTP auth, errores y errorHandler
@@ -88,7 +86,7 @@ Proyecto_Hospital/
     │   │   ├── atencion-enfermeria/
     │   │   ├── recursos-camas/        # camas, habitaciones, insumos
     │   │   ├── consultorio/
-    │   │   └── facturacion/           # Falta completar
+    │   │   └── facturacion/           # Back-office: nomenclador, cargos, liquidación
     │   ├── shared/                    # ConfirmModal, useEventStream (SSE), validators, formato, Home/NotFound
     │   ├── stores/                    # Pinia (authStore)
     │   ├── services/                  # Axios (api.js), auth e IAM admin
@@ -298,7 +296,7 @@ URL base de negocio: `http://localhost:3000/api/v1`. Prefijos montados en `backe
 | Enfermería | `/api/v1/atencion-enfermeria/{internaciones,signos-vitales,indicaciones,medicaciones,administraciones,notas,protocolos}` |
 | Recursos y camas | `/api/v1/habitaciones`, `/api/v1/camas`, `/api/v1/insumos` |
 | Consultorio | `/api/v1/consultorio` |
-| Facturación | `/api/v1/facturacion` — *falta completar* |
+| Facturación | `/api/v1/facturacion` (nomenclador, cargos, calcular, cuenta y liquidación, facturas) |
 | Estado del servidor | `GET /health` (fuera de `/api/v1`) |
 
 **Streams en tiempo real (SSE, autenticados):**
@@ -323,4 +321,3 @@ URL base de negocio: `http://localhost:3000/api/v1`. Prefijos montados en `backe
 - **Autorización (IAM):** solo `GET /health` y `POST /api/v1/auth/login` son públicas. El resto de `/api/v1` exige JWT válido, sesión activa (`tokenVersion`) y permiso según la matriz de roles por recurso/operación (`matrizPermisos.ts`). El frontend replica el control con guards de Vue Router y `authStore`. Los streams SSE también exigen sesión.
 - El bus de eventos es en memoria, sin reintentos.
 - Los archivos `.env` no se suben al repositorio. Usá `.env.example` como plantilla y no incluyas tu `.env` real al compartir el proyecto.
-- **Facturación**: falta completar ese módulo.

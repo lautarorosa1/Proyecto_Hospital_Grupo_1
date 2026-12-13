@@ -85,7 +85,7 @@ export const MATRIZ_PERMISOS: PermisoRecurso[] = [
     escritura: ['Enfermero', 'Administrativo'],
   },
   {
-    recurso: '/api/facturacion',
+    recurso: '/facturacion',
     lectura: ['Administrativo'],
     escritura: ['Administrativo'],
   },

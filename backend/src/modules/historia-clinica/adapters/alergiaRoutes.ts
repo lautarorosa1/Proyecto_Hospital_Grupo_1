@@ -19,7 +19,5 @@ export function createAlergiaRoutes(
 
   router.put('/:id', guardas.porRecurso, alergiaController.update);
 
-  router.delete('/:id', guardas.porRecurso, alergiaController.delete);
-
   return router;
 }

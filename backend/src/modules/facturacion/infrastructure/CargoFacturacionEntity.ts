@@ -1,21 +1,21 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
 
 @Entity('cargos_facturacion')
-export class CargoFacturacion {
+export class CargoFacturacionEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
   @Column({ type: 'integer' })
   pacienteId!: number;
 
-  @Column({ type: 'varchar', length: 150 })
+  @Column({ type: 'varchar', length: 200 })
   concepto!: string;
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   valorBase!: number;
 
-  @Column({ type: 'varchar', length: 20 })
-  tipoCobertura!: string; // 'PUBLICA' | 'PREPAGA' | 'PARTICULAR'
+  @Column({ type: 'varchar', length: 30 })
+  tipoCobertura!: string;
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   cargoPaciente!: number;
@@ -23,17 +23,17 @@ export class CargoFacturacion {
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   cargoTercero!: number;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  enteAFacturar!: string;
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  enteAFacturar!: string | null;
 
   @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
-  estado!: string; // 'PENDIENTE' | 'FACTURADO' | 'ANULADO'
+  estado!: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  eventoOrigenId!: string;
+  @Column({ type: 'varchar', length: 100, nullable: true, unique: true })
+  eventoOrigenId!: string | null;
 
   @Column({ type: 'integer', nullable: true })
-  facturaId?: number;
+  facturaId!: number | null;
 
   @CreateDateColumn({ type: 'timestamp with time zone' })
   fechaCarga!: Date;

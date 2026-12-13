@@ -3,7 +3,6 @@ export type NombreRol =
   | 'Médico'
   | 'Enfermero'
   | 'Recepcionista'
-  | 'Paciente'
   | 'Administrativo'
   | 'Maestranza';
 
@@ -12,7 +11,6 @@ export const ROLES_VALIDOS: NombreRol[] = [
   'Médico',
   'Enfermero',
   'Recepcionista',
-  'Paciente',
   'Administrativo',
   'Maestranza',
 ];

@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
 
 @Entity('facturas')
-export class Factura {
+export class FacturaEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
@@ -12,7 +12,7 @@ export class Factura {
   pacienteId!: number;
 
   @Column({ type: 'varchar', length: 20 })
-  tipoLiquidacion!: string; // 'PACIENTE' | 'TERCERO'
+  tipoLiquidacion!: string;
 
   @Column({ type: 'varchar', length: 120 })
   destinatario!: string;
@@ -21,7 +21,7 @@ export class Factura {
   montoTotal!: number;
 
   @Column({ type: 'varchar', length: 20, default: 'EMITIDA' })
-  estado!: string; // 'EMITIDA' | 'PAGADA' | 'ANULADA'
+  estado!: string;
 
   @CreateDateColumn({ type: 'timestamp with time zone' })
   fechaEmision!: Date;

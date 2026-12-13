@@ -25,10 +25,10 @@ export const obtenerInternacion = async (id) => {
 }
 
 // Alta médica: finaliza la internación y el backend pasa la cama a "En limpieza"
-export const darDeAlta = async (id, usuarioId) => {
+export const darDeAlta = async (id) => {
+  // El usuario del alta lo deriva el backend del token
   const respuesta = await api.post(
-    `/atencion-enfermeria/internaciones/${id}/alta`,
-    { usuarioId }
+    `/atencion-enfermeria/internaciones/${id}/alta`
   )
 
   return respuesta.data.data

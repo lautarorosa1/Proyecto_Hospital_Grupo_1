@@ -49,7 +49,6 @@ export const claseNivel = (value) =>
 
 export const ingresoVacio = () => ({
   pacienteId: null,
-  enfermeroId: '',
   nivelTriaje: '',
   motivoConsulta: '',
   observaciones: ''
@@ -57,7 +56,6 @@ export const ingresoVacio = () => ({
 
 export const erroresIngresoVacios = () => ({
   pacienteId: '',
-  enfermeroId: '',
   nivelTriaje: '',
   motivoConsulta: '',
   observaciones: ''
@@ -72,11 +70,6 @@ export const validarIngreso = (datos, errores) => {
 
   if (datos.pacienteId === null) {
     errores.pacienteId = 'Seleccione un paciente'
-    valido = false
-  }
-
-  if (datos.enfermeroId === '' || datos.enfermeroId === null) {
-    errores.enfermeroId = 'Seleccione el enfermero que realiza el triaje'
     valido = false
   }
 

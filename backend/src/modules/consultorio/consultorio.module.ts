@@ -3,16 +3,13 @@ import { eventBus } from '../../shared/events';
 import type { IEventBus } from '../../shared/domain/events/IEventBus';
 import { DomainEvents } from '../../shared/domain/events/DomainEvents';
 import { SseChannel } from '../../shared/infrastructure/sse/SseChannel';
-import { BadRequestError } from '../../shared/errors';
+import { profesionalIdObjetivo } from '../../shared/http/actor';
 
-// Dependencias de otros módulos (siempre a través de sus repositorios / servicios)
+// Colaboradores de otros módulos: solo a través de su fachada pública (`api`)
 import { turnoModule } from '../admision/turnos/turno.module';
-import { PacienteEntity } from '../admision/pacientes/infrastructure/PacienteEntity';
-import { PacienteRepository } from '../admision/pacientes/infrastructure/PacienteRepository';
-import { ProfesionalEntity } from '../admision/profesionales/infrastructure/ProfesionalEntity';
-import { ProfesionalRepository } from '../admision/profesionales/infrastructure/ProfesionalRepository';
-import { HabitacionEntity } from '../recursos-camas/infrastructure/HabitacionEntity';
-import { HabitacionRepository } from '../recursos-camas/infrastructure/HabitacionRepository';
+import { pacienteModule } from '../admision/pacientes/paciente.module';
+import { profesionalModule } from '../admision/profesionales/profesional.module';
+import { recursosCamasModule } from '../recursos-camas/recursos-camas.module';
 
 import { OcupacionConsultorioEntity } from './infrastructure/OcupacionConsultorioEntity';
 import { OcupacionRepository } from './infrastructure/OcupacionRepository';
@@ -24,13 +21,6 @@ import { NotificacionService } from './application/NotificacionService';
 import { ConsultorioController } from './adapters/ConsultorioController';
 import { createConsultorioRoutes } from './adapters/consultorioRoutes';
 
-const pacienteRepository = new PacienteRepository(AppDataSource.getRepository(PacienteEntity));
-const profesionalRepository = new ProfesionalRepository(
-  AppDataSource.getRepository(ProfesionalEntity),
-);
-const habitacionRepository = new HabitacionRepository(
-  AppDataSource.getRepository(HabitacionEntity),
-);
 const ocupacionRepository = new OcupacionRepository(
   AppDataSource.getRepository(OcupacionConsultorioEntity),
 );
@@ -39,13 +29,11 @@ const notificacionRepository = new NotificacionRepository(
 );
 
 // Tiempo real (SSE): cada profesional escucha su propio canal; las salas tienen uno general.
-const canalProfesional = new SseChannel<{ profesionalId: number }>((req) => {
-  const profesionalId = Number(req.params.profesionalId);
-  if (!Number.isInteger(profesionalId) || profesionalId <= 0) {
-    throw new BadRequestError('profesionalId debe ser un entero positivo');
-  }
-  return { profesionalId };
-});
+// El canal se abre SIEMPRE para el profesional autenticado (nunca el que diga la URL);
+// el Administrador puede escuchar el de cualquier profesional.
+const canalProfesional = new SseChannel<{ profesionalId: number }>((req) => ({
+  profesionalId: profesionalIdObjetivo(req, req.params.profesionalId),
+}));
 const canalEstado = new SseChannel();
 
 const notificacionService = new NotificacionService(notificacionRepository, (n) =>
@@ -53,21 +41,21 @@ const notificacionService = new NotificacionService(notificacionRepository, (n) 
 );
 const ocupacionService = new OcupacionService(
   ocupacionRepository,
-  habitacionRepository,
-  profesionalRepository,
+  recursosCamasModule.habitaciones,
+  profesionalModule.api,
   eventBus,
 );
 const agendaService = new AgendaConsultorioService(
-  turnoModule.turnoService,
-  pacienteRepository,
-  profesionalRepository,
+  turnoModule.api,
+  pacienteModule.api,
+  profesionalModule.api,
   ocupacionRepository,
 );
 const controller = new ConsultorioController(ocupacionService, agendaService, notificacionService);
 
 const nombrePaciente = async (pacienteId?: number): Promise<string> => {
   if (!pacienteId) return 'Paciente';
-  const p = await pacienteRepository.findById(pacienteId);
+  const p = await pacienteModule.api.findById(pacienteId);
   return p ? `${p.apellido}, ${p.nombre}` : `Paciente #${pacienteId}`;
 };
 
@@ -153,8 +141,12 @@ export const consultorioModule = {
   ocupacionService,
   agendaService,
   notificacionService,
-  routes: createConsultorioRoutes(controller, {
-    profesional: canalProfesional.suscribir,
-    estado: canalEstado.suscribir,
-  }),
+  routes: createConsultorioRoutes(
+    controller,
+    {
+      profesional: canalProfesional.suscribir,
+      estado: canalEstado.suscribir,
+    },
+    profesionalModule.api,
+  ),
 };

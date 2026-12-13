@@ -1,9 +1,6 @@
 import type { IEventBus } from '../../../shared/domain/events/IEventBus';
 import { DomainEvents } from '../../../shared/domain/events/DomainEvents';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors';
-import type { IHabitacionRepository } from '../../recursos-camas/domain/IHabitacionRepository';
-import type { Habitacion } from '../../recursos-camas/domain/Habitacion';
-import type { IProfesionalRepository } from '../../admision/profesionales/domain/IProfesionalRepository';
 import type { OcupacionConsultorio } from '../domain/OcupacionConsultorio';
 import type { IOcupacionRepository } from '../domain/IOcupacionRepository';
 import type {
@@ -11,6 +8,11 @@ import type {
   ConsultorioEstadoDto,
   OcupacionDto,
 } from './dtos/ConsultorioDtos';
+import type {
+  HabitacionDeConsultorio,
+  IHabitacionesPort,
+  IProfesionalesPort,
+} from '../domain/ports';
 
 /**
  * Un profesional que atiende turnos ocupa una habitación de tipo CONSULTORIO.
@@ -20,8 +22,8 @@ import type {
 export class OcupacionService {
   constructor(
     private readonly ocupaciones: IOcupacionRepository,
-    private readonly habitaciones: IHabitacionRepository,
-    private readonly profesionales: IProfesionalRepository,
+    private readonly habitaciones: IHabitacionesPort,
+    private readonly profesionales: IProfesionalesPort,
     private readonly bus: IEventBus,
   ) {}
 
@@ -36,7 +38,7 @@ export class OcupacionService {
     return `${p.apellido}, ${p.nombre}`;
   }
 
-  private toDto(o: OcupacionConsultorio, h: Habitacion): OcupacionDto {
+  private toDto(o: OcupacionConsultorio, h: HabitacionDeConsultorio): OcupacionDto {
     return {
       id: o.id,
       profesionalId: o.profesionalId,
@@ -82,8 +84,9 @@ export class OcupacionService {
     return h ? this.toDto(o, h) : null;
   }
 
-  async abrir(dto: AbrirConsultorioDto): Promise<OcupacionDto> {
-    const profesionalId = this.exigirId(dto?.profesionalId, 'profesionalId');
+  /** `profesionalId` es el del actor autenticado (lo resuelve el adaptador HTTP, no el cliente). */
+  async abrir(profesionalId: number, dto: AbrirConsultorioDto): Promise<OcupacionDto> {
+    this.exigirId(profesionalId, 'profesionalId');
     const habitacionId = this.exigirId(dto?.habitacionId, 'habitacionId');
 
     const profesional = await this.profesionales.findById(profesionalId);

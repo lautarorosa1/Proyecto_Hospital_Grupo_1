@@ -1,80 +1,26 @@
-import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { NextFunction, Request, Response } from 'express';
+import { IAuthService } from '../../application/IAuthService';
+import { permisosDeRoles } from './matrizPermisos';
 
-export interface AuthenticatedUser {
-  userId: string;
-  email: string;
-  roles: string[];
-  permisos: string[];
-}
+// El middleware de autenticación es compartido: vive en shared/http/auth.ts.
+export * from '../../../../shared/http/auth';
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthenticatedUser;
+export function verificarSesion(authService: IAuthService) {
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const user = req.user!;
+      const { roles, permisos } = await authService.validarSesion(
+        user.userId,
+        user.tokenVersion,
+      );
+      req.user = {
+        ...user,
+        roles,
+        permisos: [...permisos, ...permisosDeRoles(roles)],
+      };
+      next();
+    } catch (err) {
+      next(err);
     }
-  }
-}
-
-export function authenticateJWT(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token de autenticación requerido' });
-  }
-
-  const token = authHeader.split(' ')[1];
-  const secret = process.env.JWT_SECRET || 'hospital_secret_dev_key';
-
-  try {
-    const decoded = jwt.verify(token, secret) as AuthenticatedUser;
-    req.user = {
-      userId: decoded.userId,
-      email: decoded.email,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : [],
-      permisos: Array.isArray(decoded.permisos) ? decoded.permisos : [],
-    };
-    return next();
-  } catch {
-    return res.status(401).json({ error: 'Token inválido o expirado' });
-  }
-}
-
-export function authorizeRoles(...allowedRoles: string[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Usuario no autenticado' });
-    }
-
-    const hasRole = req.user.roles.some((role) => allowedRoles.includes(role));
-    if (!hasRole) {
-      return res.status(403).json({
-        error: 'Acceso denegado: no posee el rol requerido',
-      });
-    }
-
-    return next();
   };
 }
-
-export function authorizePermission(requiredPermission: string) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Usuario no autenticado' });
-    }
-
-    const hasPermission = req.user.permisos.includes(requiredPermission);
-    if (!hasPermission) {
-      return res.status(403).json({
-        error: 'Acceso denegado: no posee el permiso requerido',
-      });
-    }
-
-    return next();
-  };
-}
-

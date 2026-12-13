@@ -13,7 +13,13 @@ const pacienteRepository = new PacienteRepository(
 const pacienteService = new PacienteService(pacienteRepository);
 const pacienteController = new PacienteController(pacienteService);
 
+/** Fachada pública de Pacientes para otros módulos (solo lectura). */
+const api = {
+  findById: (id: number) => pacienteRepository.findById(id),
+};
+
 export const pacienteModule = {
+  api,
   controller: pacienteController,
   routes: createPacienteRoutes(pacienteController),
 };

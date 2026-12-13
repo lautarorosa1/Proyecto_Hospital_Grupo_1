@@ -1,4 +1,3 @@
-
 {
   "name": "backend",
   "version": "1.0.0",
@@ -8,7 +7,9 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsx --test \"tests/**/*.unit.test.ts\" && tsc -p tsconfig.tests.json --noEmit"
+    "crear-admin": "tsx src/scripts/crearAdmin.ts",
+    "test": "tsx --test \"tests/**/*.unit.test.ts\" && tsc -p tsconfig.tests.json --noEmit",
+    "test:security": "tsx --test \"tests/**/*.security.test.ts\" && tsc -p tsconfig.security.json --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +20,8 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
@@ -30,6 +33,8 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.2",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

@@ -12,7 +12,6 @@ describe('formulario de guardia', () => {
     expect(validarIngreso(ingresoVacio(), errores)).toBe(false)
     expect(errores).toMatchObject({
       pacienteId: 'Seleccione un paciente',
-      enfermeroId: 'Seleccione el enfermero que realiza el triaje',
       nivelTriaje: 'Asigne un nivel de triaje',
       motivoConsulta: 'El motivo de consulta es obligatorio'
     })
@@ -22,7 +21,6 @@ describe('formulario de guardia', () => {
     const errores = erroresIngresoVacios()
     const datos = {
       pacienteId: 1,
-      enfermeroId: 2,
       nivelTriaje: 'verde',
       motivoConsulta: 'm'.repeat(501),
       observaciones: 'o'.repeat(2001)

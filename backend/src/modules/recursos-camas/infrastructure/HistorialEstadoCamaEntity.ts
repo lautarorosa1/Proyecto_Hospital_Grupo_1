@@ -17,6 +17,7 @@ export class HistorialEstadoCamaEntity {
   @Column({ type: 'timestamptz' })
   fecha_cambio: Date;
 
-  @Column({ type: 'int' })
-  usuario_id: number;
+  // Id (uuid) del usuario de IAM autenticado; nunca viene del cliente
+  @Column({ type: 'varchar', length: 64 })
+  usuario_id: string;
 }

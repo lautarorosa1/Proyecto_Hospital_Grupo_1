@@ -24,9 +24,6 @@ import {
   esPasado,
   horaAMinutos,
 } from '../domain/horario';
-import type { IProfesionalRepository } from '../../profesionales/domain/IProfesionalRepository';
-import type { IPacienteRepository } from '../../pacientes/domain/IPacienteRepository';
-import type { IHorarioRepository } from '../../horarios/domain/IHorarioRepository';
 import { CrearTurnoDto } from './dtos/CrearTurnoDto';
 import { ReservarTurnoDto } from './dtos/ReservarTurnoDto';
 import { FiltrosTurnoDto } from './dtos/FiltrosTurnoDto';
@@ -38,13 +35,14 @@ import {
   NotFoundError,
   ConflictError,
 } from '../../../../shared/errors';
+import type { IHorariosPort, IPacientesPort, IProfesionalesPort } from '../domain/ports';
 
 export class TurnoService implements ITurnoService {
   constructor(
     private readonly turnoRepository: ITurnoRepository,
-    private readonly profesionalRepository: IProfesionalRepository,
-    private readonly pacienteRepository: IPacienteRepository,
-    private readonly horarioRepository: IHorarioRepository,
+    private readonly profesionalRepository: IProfesionalesPort,
+    private readonly pacienteRepository: IPacientesPort,
+    private readonly horarioRepository: IHorariosPort,
     private readonly notificador: ITurnoNotificador,
     /** Lista de espera (HU 1.3). Sin ella, cancelar solo libera el horario. */
     private readonly listaEsperaRepository?: IListaEsperaRepository,

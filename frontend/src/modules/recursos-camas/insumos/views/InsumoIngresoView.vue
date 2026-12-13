@@ -23,13 +23,16 @@
         <div class="flex flex-col gap-1.5">
           <label class="text-sm font-medium text-gray-700">Precio</label>
           <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-500">$</span>
+            <span
+              class="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-sm leading-none text-gray-500"
+            >$</span>
             <input
               v-model.number="form.precio"
               type="number"
               min="0.01"
               step="0.01"
-              class="w-full rounded-lg border border-gray-300 py-2 pl-7 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              class="w-full rounded-lg border border-gray-300 py-2 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              style="padding-left: 1.75rem"
             />
           </div>
           <p class="text-xs text-gray-400">
@@ -72,7 +75,10 @@ const form = reactive({ stock_actual: 0, precio: 0 })
 const formatPrecio = (valor) => {
   const n = Number(valor)
   if (Number.isNaN(n)) return '-'
-  return n.toFixed(2)
+  return n.toLocaleString('es-AR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 onMounted(async () => {

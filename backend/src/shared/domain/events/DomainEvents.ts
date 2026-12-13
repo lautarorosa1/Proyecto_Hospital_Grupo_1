@@ -60,7 +60,8 @@ export interface PacienteIngresadoPayload {
   tipoIngreso: TipoIngreso;
   motivoIngreso: string;
   diagnosticoInicial?: string;
-  usuarioId?: number;
+  /** Id (uuid) del usuario autenticado que originó el hecho. */
+  usuarioId?: string;
   timestamp: Date;
 }
 
@@ -175,7 +176,8 @@ export interface PacienteDadoDeAltaPayload {
   pacienteId: number;
   internacionId: number;
   camaId?: number;
-  usuarioId?: number;
+  /** Id (uuid) del usuario autenticado que originó el hecho. */
+  usuarioId?: string;
   timestamp: Date;
 }
 
@@ -193,7 +195,8 @@ export interface ConsultorioOcupacionPayload {
 export interface CamaAsignadaPayload {
   camaId: number;
   pacienteId: number;
-  usuarioId: number;
+  /** Id (uuid) del usuario autenticado que originó el hecho. */
+  usuarioId: string;
   timestamp: Date;
 }
 
@@ -201,7 +204,8 @@ export interface CamaEstadoCambiadoPayload {
   camaId: number;
   estadoAnterior: string;
   estadoNuevo: string;
-  usuarioId: number;
+  /** Id (uuid) del usuario autenticado que originó el hecho. */
+  usuarioId: string;
   timestamp: Date;
 }
 

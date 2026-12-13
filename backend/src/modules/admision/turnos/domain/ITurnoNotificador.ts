@@ -1,7 +1,7 @@
 import type { Turno } from './Turno';
 import type { TurnoAjustado } from './Entreturno';
-import type { Paciente } from '../../pacientes/domain/Paciente';
 import type { EsperaTurno } from './ListaEspera';
+import type { PacienteDeTurno } from './ports';
 
 /**
  * Puerto de notificaciones del turno. Admisión no conoce a quién le llega el
@@ -24,6 +24,6 @@ export interface ITurnoNotificador {
   listaEsperaPromovida(
     espera: EsperaTurno,
     turno: Turno,
-    paciente: Paciente,
+    paciente: PacienteDeTurno,
   ): void | Promise<void>;
 }

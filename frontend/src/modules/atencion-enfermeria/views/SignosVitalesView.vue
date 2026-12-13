@@ -85,30 +85,8 @@
 
           <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
 
-            <!-- PROFESIONAL -->
-            <div>
-              <label class="mb-1 block text-sm font-medium">
-                Profesional responsable
-              </label>
-
-              <select
-                v-model="formulario.profesionalId"
-                required
-                class="w-full rounded-lg border border-gray-300 p-2"
-              >
-                <option value="" disabled>
-                  Seleccionar profesional
-                </option>
-
-                <option
-                  v-for="profesional in profesionales"
-                  :key="profesional.id"
-                  :value="profesional.id"
-                >
-                  {{ profesional.nombre }} {{ profesional.apellido }}
-                </option>
-              </select>
-            </div>
+            <!-- Profesional: el servidor registra al usuario autenticado -->
+            <p class="text-sm text-gray-500">Se registra a tu nombre (profesional autenticado).</p>
 
             <!-- FECHA -->
             <div>
@@ -523,10 +501,6 @@ const guardarSignosVitales = async () => {
     return
   }
 
-  if (!formulario.value.profesionalId) {
-    error.value = 'Seleccioná un profesional.'
-    return
-  }
 
   guardando.value = true
 
@@ -534,7 +508,6 @@ const guardarSignosVitales = async () => {
     const datos = {
       ...formulario.value,
       internacionId: Number(internacionSeleccionada.value),
-      profesionalId: Number(formulario.value.profesionalId),
       fechaHora: new Date(formulario.value.fechaHora).toISOString(),
       temperatura: Number(formulario.value.temperatura),
       frecuenciaCardiaca: Number(formulario.value.frecuenciaCardiaca),

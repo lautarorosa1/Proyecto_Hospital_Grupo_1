@@ -1,23 +1,24 @@
 import { Router } from 'express';
 import { ProtocoloController } from './ProtocoloController';
+import type { GuardasEnfermeria } from './guardasEnfermeria';
 
 export function createProtocoloRoutes(
-  protocoloController: ProtocoloController
+  protocoloController: ProtocoloController,
+  guardas: GuardasEnfermeria
 ): Router {
   const router = Router();
+
+  router.use(...guardas.base);
 
   router.get('/', protocoloController.getAll);
   // Protocolos generados al ingresar a una internación (antes de "/:id")
   router.get('/internacion/:internacionId', protocoloController.getByInternacion);
   router.get('/:id', protocoloController.getById);
 
-  router.post('/', (req, res, next) => {
-    console.log('LLEGÓ UNA PETICIÓN POST A PROTOCOLOS');
-    protocoloController.create(req, res, next);
-  });
-
-  router.put('/:id', protocoloController.update);
-  router.delete('/:id', protocoloController.remove);
+  // Alta, cambio y baja de protocolos: solo Médico
+  router.post('/', guardas.soloMedico, protocoloController.create);
+  router.put('/:id', guardas.soloMedico, protocoloController.update);
+  router.delete('/:id', guardas.soloMedico, protocoloController.remove);
 
   return router;
 }

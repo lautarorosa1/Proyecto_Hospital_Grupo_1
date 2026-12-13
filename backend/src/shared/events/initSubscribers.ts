@@ -1,6 +1,6 @@
 import { eventBus } from './index';
-import { suscribirTurnos } from '../../modules/admision/turnos/turno.module';
-import { suscribirGuardia } from '../../modules/admision/guardia/guardia.module';
+import { suscribirTurnos, turnoModule } from '../../modules/admision/turnos/turno.module';
+import { suscribirGuardia, guardiaModule } from '../../modules/admision/guardia/guardia.module';
 import {
   recursosCamasModule,
   suscribirRecursosCamas,
@@ -9,12 +9,17 @@ import {
   suscribirEnfermeria,
   verificadorIngreso,
 } from '../../modules/atencion-enfermeria/atencion-enfermeria.module';
-import { suscribirHistoriaClinica } from '../../modules/historia-clinica/historiaClinica.module';
+import {
+  historiaClinicaModule,
+  suscribirHistoriaClinica,
+} from '../../modules/historia-clinica/historiaClinica.module';
 import { suscribirConsultorio } from '../../modules/consultorio/consultorio.module';
 
 /**
  * Raíz de composición de las interacciones entre módulos. Cada módulo expone
- * qué eventos escucha; acá se conectan al bus (una sola vez, al arrancar).
+ * qué eventos escucha; acá se conectan al bus (una sola vez, al arrancar). También es el
+ * único lugar donde se conectan los puertos síncronos entre módulos que no pueden
+ * importarse entre sí (dependencias circulares o inversas).
  */
 export function initSubscribers(): void {
   // Admisión (consultorios, recepción y monitores de guardia)
@@ -35,4 +40,12 @@ export function initSubscribers(): void {
 
   // Recursos pregunta a Enfermería si el paciente ya está ingresado antes de asignarle cama.
   recursosCamasModule.camaService.definirVerificadorIngreso(verificadorIngreso);
+
+  // Historia Clínica pregunta a Turnos, Enfermería y Guardia si el profesional asiste al paciente
+  // (relación asistencial) antes de mostrar o modificar su historia. Sin esto, nadie accede.
+  historiaClinicaModule.accesoPaciente.definirRelaciones({
+    tieneTurnoConPaciente: turnoModule.api.tieneTurnoConPaciente,
+    tieneInternacionActiva: verificadorIngreso.tieneInternacionActiva,
+    tieneIngresoGuardiaActivo: guardiaModule.api.tieneIngresoActivo,
+  });
 }

@@ -22,7 +22,8 @@ const ROLES_POR_RUTA = [
   { ruta: '/habitaciones/edit', roles: ['Administrativo'] },
   { ruta: '/habitaciones', roles: ['Administrativo', 'Maestranza'] },
   { ruta: '/insumos', roles: ['Médico', 'Enfermero', 'Administrativo'] },
-  { ruta: '/recursos-camas', roles: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'] }
+  { ruta: '/recursos-camas', roles: ['Médico', 'Enfermero', 'Recepcionista', 'Administrativo', 'Maestranza'] },
+  { ruta: '/facturacion', roles: ['Administrativo'] }
 ]
 
 function parseStoredUser() {
@@ -96,23 +97,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function register(payload) {
-    loading.value = true
-    error.value = null
-    try {
-      const { data } = await authService.register(payload)
-      if (data.token && data.usuario) {
-        setSession(data.token, data.usuario)
-      }
-      return data
-    } catch (err) {
-      error.value = err.response?.data?.error || 'Error al registrar el usuario'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function checkAuth() {
     if (!token.value) return null
     loading.value = true
@@ -139,7 +123,6 @@ export const useAuthStore = defineStore('auth', () => {
     hasPermission,
     puedeAcceder,
     login,
-    register,
     logout,
     checkAuth
   }

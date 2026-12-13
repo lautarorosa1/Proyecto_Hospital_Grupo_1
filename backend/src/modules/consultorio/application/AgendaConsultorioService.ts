@@ -1,22 +1,19 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors';
-import type { ITurnoService } from '../../admision/turnos/application/ITurnoService';
-import type { ResponseTurnoDto } from '../../admision/turnos/application/dtos/ResponseTurnoDto';
-import type { IPacienteRepository } from '../../admision/pacientes/domain/IPacienteRepository';
-import type { IProfesionalRepository } from '../../admision/profesionales/domain/IProfesionalRepository';
-import { ahoraLocal } from '../../admision/turnos/domain/horario';
+import { ahoraLocal } from '../../../shared/domain/fechaHora';
 import type { IOcupacionRepository } from '../domain/IOcupacionRepository';
 import type {
   AgendaConsultorioDto,
   PacienteResumenDto,
   TurnoConsultorioDto,
 } from './dtos/ConsultorioDtos';
+import type { IPacientesPort, IProfesionalesPort, ITurnosPort, TurnoDeAgenda } from '../domain/ports';
 
 /** Vista del profesional sobre sus turnos: agenda del día, sala de espera y atención. */
 export class AgendaConsultorioService {
   constructor(
-    private readonly turnos: ITurnoService,
-    private readonly pacientes: IPacienteRepository,
-    private readonly profesionales: IProfesionalRepository,
+    private readonly turnos: ITurnosPort,
+    private readonly pacientes: IPacientesPort,
+    private readonly profesionales: IProfesionalesPort,
     private readonly ocupaciones: IOcupacionRepository,
   ) {}
 
@@ -36,7 +33,7 @@ export class AgendaConsultorioService {
     return fecha;
   }
 
-  private async conPaciente(turnos: ResponseTurnoDto[]): Promise<TurnoConsultorioDto[]> {
+  private async conPaciente(turnos: TurnoDeAgenda[]): Promise<TurnoConsultorioDto[]> {
     const ids = [...new Set(turnos.map((t) => t.pacienteId).filter((id): id is number => !!id))];
     const resumenes = new Map<number, PacienteResumenDto>();
     await Promise.all(

@@ -29,9 +29,14 @@ export class TurnoController {
     return texto !== undefined ? this.parseId(texto, campo) : undefined;
   }
 
-  private leerFiltros(req: Request): FiltrosTurnoDto {
+  /**
+   * `res.locals.profesionalIdForzado` lo fija la ruta cuando quien consulta es un médico: solo
+   * puede ver sus propios turnos, sin importar el `profesionalId` que pida.
+   */
+  private leerFiltros(req: Request, res?: Response): FiltrosTurnoDto {
+    const forzado = res?.locals?.profesionalIdForzado as number | undefined;
     return {
-      profesionalId: this.queryId(req.query.profesionalId, 'profesionalId'),
+      profesionalId: forzado ?? this.queryId(req.query.profesionalId, 'profesionalId'),
       pacienteId: this.queryId(req.query.pacienteId, 'pacienteId'),
       fecha: this.queryString(req.query.fecha),
       fechaDesde: this.queryString(req.query.fechaDesde),
@@ -42,7 +47,7 @@ export class TurnoController {
 
   getAll = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.json(await this.turnoService.getAll(this.leerFiltros(req)));
+      res.json(await this.turnoService.getAll(this.leerFiltros(req, res)));
     } catch (err) {
       next(err);
     }

@@ -14,17 +14,21 @@ import { CambiarEstadoCamaDto } from './dtos/CambiarEstadoCamaDto';
 import { CreateCamaDto } from './dtos/CreateCamaDto';
 import { FiltrosMapaCamaDto } from './dtos/FiltrosMapaCamaDto';
 import { MoverCamaDto } from './dtos/MoverCamaDto';
-import { PasarALimpiezaDto } from './dtos/PasarALimpiezaDto';
 import { ResponseAsignacionCamaDto } from './dtos/ResponseAsignacionCamaDto';
 import { ResponseAsignarCamaDto } from './dtos/ResponseAsignarCamaDto';
 import { ResponseCamaDto } from './dtos/ResponseCamaDto';
 import { ResponseCamaMapaDto } from './dtos/ResponseCamaMapaDto';
 import { ResponseCambioEstadoCamaDto } from './dtos/ResponseCambioEstadoCamaDto';
 import { ResponseHistorialEstadoCamaDto } from './dtos/ResponseHistorialEstadoCamaDto';
-import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../../../shared/errors';
 
-/** Usuario que figura en el historial cuando el cambio lo hace el sistema (p. ej. alta). */
-export const USUARIO_SISTEMA_ID = 0;
+/** Usuario que figura en el historial cuando el cambio lo hace el sistema (p. ej. alta sin usuario). */
+export const USUARIO_SISTEMA_ID = 'sistema';
 
 export class CamaService implements ICamaService {
   private verificadorIngreso: IVerificadorIngreso | null = null;
@@ -81,6 +85,14 @@ export class CamaService implements ICamaService {
       throw new BadRequestError(`El ${campo} es obligatorio`);
     }
     return valor.trim();
+  }
+
+  /** El usuario de la trazabilidad es siempre el autenticado: se exige un id no vacío. */
+  private exigirUsuario(usuarioId: unknown): string {
+    if (typeof usuarioId !== 'string' || usuarioId.trim() === '') {
+      throw new UnauthorizedError('No se pudo determinar el usuario autenticado');
+    }
+    return usuarioId;
   }
 
   private exigirEntero(valor: unknown, campo: string, minimo: number): number {
@@ -170,9 +182,13 @@ export class CamaService implements ICamaService {
     return camas.map((cama) => this.toMapaDto(cama));
   }
 
-  async asignar(id: number, dto: AsignarCamaDto): Promise<ResponseAsignarCamaDto> {
+  async asignar(
+    id: number,
+    dto: AsignarCamaDto,
+    usuarioAutenticado: string,
+  ): Promise<ResponseAsignarCamaDto> {
+    const usuarioId = this.exigirUsuario(usuarioAutenticado);
     const pacienteId = this.exigirEntero(dto?.paciente_id, 'paciente_id', 1);
-    const usuarioId = this.exigirEntero(dto?.usuario_id, 'usuario_id', 1);
 
     // HU: se asigna cama a un paciente ya ingresado (con internación activa).
     if (this.verificadorIngreso) {
@@ -215,7 +231,9 @@ export class CamaService implements ICamaService {
   async cambiarEstado(
     id: number,
     dto: CambiarEstadoCamaDto,
+    usuarioAutenticado: string,
   ): Promise<ResponseCambioEstadoCamaDto> {
+    const usuarioId = this.exigirUsuario(usuarioAutenticado);
     if (typeof dto?.estado !== 'string' || !esEstadoCama(dto.estado)) {
       throw new BadRequestError(
         'El estado debe ser Libre, Ocupada, En limpieza o Bloqueada',
@@ -230,7 +248,6 @@ export class CamaService implements ICamaService {
       );
     }
 
-    const usuarioId = this.exigirEntero(dto.usuario_id, 'usuario_id', 1);
     const resultado = await this.camaRepository.cambiarEstado({
       camaId: id,
       estadoNuevo: dto.estado,
@@ -255,7 +272,7 @@ export class CamaService implements ICamaService {
    */
   async liberarPorAlta(
     id: number,
-    usuarioId: number = USUARIO_SISTEMA_ID,
+    usuarioId: string = USUARIO_SISTEMA_ID,
   ): Promise<ResponseCambioEstadoCamaDto | null> {
     const resultado = await this.camaRepository.cambiarEstado({
       camaId: id,
@@ -289,9 +306,9 @@ export class CamaService implements ICamaService {
    */
   async pasarAEnLimpieza(
     id: number,
-    dto: PasarALimpiezaDto,
+    usuarioAutenticado: string,
   ): Promise<ResponseCambioEstadoCamaDto> {
-    const usuarioId = this.exigirEntero(dto?.usuario_id, 'usuario_id', 1);
+    const usuarioId = this.exigirUsuario(usuarioAutenticado);
     const resultado = await this.camaRepository.cambiarEstado({
       camaId: id,
       estadoNuevo: 'En limpieza',

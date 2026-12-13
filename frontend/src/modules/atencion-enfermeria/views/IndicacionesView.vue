@@ -19,7 +19,6 @@ const pacientes = ref([])
 
 // Selecciones del usuario
 const internacionSeleccionada = ref('')
-const profesionalSeleccionado = ref('')
 
 // Datos del formulario
 const descripcion = ref('')
@@ -119,10 +118,6 @@ async function guardarIndicacion() {
     return
   }
 
-  if (!profesionalSeleccionado.value) {
-    error.value = 'Seleccioná un profesional.'
-    return
-  }
 
   if (!descripcion.value.trim()) {
     error.value = 'Ingresá la descripción de la indicación.'
@@ -131,7 +126,6 @@ async function guardarIndicacion() {
 
   const nuevaIndicacion = {
     internacionId: Number(internacionSeleccionada.value),
-    profesionalId: Number(profesionalSeleccionado.value),
     descripcion: descripcion.value.trim(),
     fecha: new Date().toISOString(),
     estado: 'ACTIVA',
@@ -363,29 +357,8 @@ const indicacionesFiltradas = computed(() => {
           @submit.prevent="guardarIndicacion"
           class="space-y-5"
         >
-          <!-- Profesional -->
-          <div>
-            <label class="mb-2 block font-medium text-gray-700">
-              Profesional responsable
-            </label>
-
-            <select
-              v-model="profesionalSeleccionado"
-              class="w-full rounded-lg border border-gray-300 p-3"
-            >
-              <option value="">
-                Seleccionar profesional...
-              </option>
-
-              <option
-                v-for="profesional in profesionales"
-                :key="profesional.id"
-                :value="profesional.id"
-              >
-                {{ profesional.nombre }} {{ profesional.apellido }}
-              </option>
-            </select>
-          </div>
+          <!-- Profesional: el servidor registra al usuario autenticado -->
+          <p class="text-sm text-gray-500">Se registra a tu nombre (profesional autenticado).</p>
 
           <!-- Descripción -->
           <div>

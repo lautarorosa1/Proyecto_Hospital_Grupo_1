@@ -9,9 +9,9 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../../../shared/errors';
-import type { IPacienteRepository } from '../../pacientes/domain/IPacienteRepository';
 import { ConfirmarIngresoDto } from './dtos/ConfirmarIngresoDto';
 import { ResponseIngresoInternacionDto } from './dtos/ResponseIngresoInternacionDto';
+import type { IPacientesPort } from '../domain/ports';
 
 const RESPIRATORIO = /neumon|respirator|bronquit|bronquiol/i;
 
@@ -23,7 +23,7 @@ const RESPIRATORIO = /neumon|respirator|bronquit|bronquiol/i;
  */
 export class IngresoInternacionService {
   constructor(
-    private readonly pacienteRepository: IPacienteRepository,
+    private readonly pacienteRepository: IPacientesPort,
     private readonly bus: IEventBus,
   ) {}
 
@@ -54,11 +54,8 @@ export class IngresoInternacionService {
     if (typeof dto.motivoIngreso !== 'string' || !dto.motivoIngreso.trim()) {
       throw new BadRequestError('El motivo de ingreso es obligatorio');
     }
-    if (
-      dto.usuarioId !== undefined &&
-      (!Number.isInteger(dto.usuarioId) || dto.usuarioId <= 0)
-    ) {
-      throw new BadRequestError('usuarioId debe ser un entero positivo');
+    if (dto.usuarioId !== undefined && typeof dto.usuarioId !== 'string') {
+      throw new BadRequestError('usuarioId debe ser un texto');
     }
     const tipoIngreso = this.resolverTipo(dto);
 

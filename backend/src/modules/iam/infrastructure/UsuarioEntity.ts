@@ -28,6 +28,9 @@ export class UsuarioEntity {
   @Column({ type: 'boolean', default: true })
   activo!: boolean;
 
+  @Column({ name: 'token_version', type: 'int', default: 0 })
+  token_version!: number;
+
   @CreateDateColumn({ name: 'fecha_creacion' })
   fecha_creacion!: Date;
 

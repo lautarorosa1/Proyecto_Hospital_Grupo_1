@@ -3,8 +3,6 @@ import type { IIngresoGuardiaRepository } from '../domain/IIngresoGuardiaReposit
 import type { IGuardiaNotificador } from '../domain/IGuardiaNotificador';
 import type { IngresoGuardia } from '../domain/IngresoGuardia';
 import { esNivelTriaje, etiquetaDe, prioridadDe } from '../domain/NivelTriaje';
-import type { IPacienteRepository } from '../../pacientes/domain/IPacienteRepository';
-import type { IProfesionalRepository } from '../../profesionales/domain/IProfesionalRepository';
 import { RegistrarIngresoDto } from './dtos/RegistrarIngresoDto';
 import {
   ResponseIngresoDto,
@@ -15,6 +13,7 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../../../shared/errors';
+import type { IPacientesPort, IProfesionalesPort } from '../domain/ports';
 
 const MOTIVO_MAX = 500;
 const OBSERVACIONES_MAX = 2000;
@@ -22,8 +21,8 @@ const OBSERVACIONES_MAX = 2000;
 export class GuardiaService implements IGuardiaService {
   constructor(
     private readonly ingresoRepository: IIngresoGuardiaRepository,
-    private readonly pacienteRepository: IPacienteRepository,
-    private readonly profesionalRepository: IProfesionalRepository,
+    private readonly pacienteRepository: IPacientesPort,
+    private readonly profesionalRepository: IProfesionalesPort,
     private readonly notificador: IGuardiaNotificador,
   ) {}
 

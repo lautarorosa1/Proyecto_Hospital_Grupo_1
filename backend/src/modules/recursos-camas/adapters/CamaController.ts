@@ -4,8 +4,8 @@ import { AsignarCamaDto } from '../application/dtos/AsignarCamaDto';
 import { CambiarEstadoCamaDto } from '../application/dtos/CambiarEstadoCamaDto';
 import { CreateCamaDto } from '../application/dtos/CreateCamaDto';
 import { MoverCamaDto } from '../application/dtos/MoverCamaDto';
-import { PasarALimpiezaDto } from '../application/dtos/PasarALimpiezaDto';
 import { BadRequestError } from '../../../shared/errors';
+import { usuarioAutenticado } from '../../../shared/http/actor';
 
 type IdParams = { id: string };
 
@@ -81,7 +81,11 @@ export class CamaController {
     next: NextFunction,
   ) => {
     try {
-      const resultado = await this.camaService.asignar(this.parseId(req.params.id), req.body);
+      const resultado = await this.camaService.asignar(
+        this.parseId(req.params.id),
+        req.body,
+        usuarioAutenticado(req),
+      );
       res.status(201).json(resultado);
     } catch (err) {
       next(err);
@@ -97,6 +101,7 @@ export class CamaController {
       const resultado = await this.camaService.cambiarEstado(
         this.parseId(req.params.id),
         req.body,
+        usuarioAutenticado(req),
       );
       res.json(resultado);
     } catch (err) {
@@ -105,14 +110,14 @@ export class CamaController {
   };
 
   pasarAEnLimpieza = async (
-    req: Request<IdParams, unknown, PasarALimpiezaDto>,
+    req: Request<IdParams>,
     res: Response,
     next: NextFunction,
   ) => {
     try {
       const resultado = await this.camaService.pasarAEnLimpieza(
         this.parseId(req.params.id),
-        req.body,
+        usuarioAutenticado(req),
       );
       res.json(resultado);
     } catch (err) {

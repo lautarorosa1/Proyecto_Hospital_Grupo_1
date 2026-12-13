@@ -1,22 +1,22 @@
 import { IHorarioService } from './IHorarioService';
 import type { IHorarioRepository } from '../domain/IHorarioRepository';
 import type { HorarioProfesional, NuevoHorario } from '../domain/HorarioProfesional';
-import type { IProfesionalRepository } from '../../profesionales/domain/IProfesionalRepository';
 import {
   NOMBRES_DIAS,
   esHoraValida,
   horaAMinutos,
-} from '../../turnos/domain/horario';
+} from '../../../../shared/domain/fechaHora';
 import { GuardarHorariosDto } from './dtos/GuardarHorariosDto';
 import { ResponseHorarioDto } from './dtos/ResponseHorarioDto';
 import { BadRequestError, NotFoundError } from '../../../../shared/errors';
+import type { IProfesionalesPort } from '../domain/ports';
 
 const MAX_RANGOS = 50;
 
 export class HorarioService implements IHorarioService {
   constructor(
     private readonly horarioRepository: IHorarioRepository,
-    private readonly profesionalRepository: IProfesionalRepository,
+    private readonly profesionalRepository: IProfesionalesPort,
   ) {}
 
   private toDto(horario: HorarioProfesional): ResponseHorarioDto {

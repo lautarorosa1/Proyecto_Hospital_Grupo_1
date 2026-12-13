@@ -1,14 +1,19 @@
 
 import { Router } from 'express';
 import { MedicacionController } from './MedicacionController';
+import { fijarActorEnBody, quitarDelBody } from '../../../shared/http/actor';
+import type { GuardasEnfermeria } from './guardasEnfermeria';
 
 export const createMedicacionRoutes = (
-  controller: MedicacionController
+  controller: MedicacionController,
+  guardas: GuardasEnfermeria
 ): Router => {
   const router = Router();
 
-  // Registrar una medicación
-  router.post('/', controller.registrar);
+  router.use(...guardas.base);
+
+  // Registrar una medicación (prescripción): solo Médico; el profesional es el autenticado
+  router.post('/', guardas.soloMedico, fijarActorEnBody('profesionalId'), controller.registrar);
 
   // Consultar todas las medicaciones
   router.get('/', controller.listar);
@@ -16,8 +21,13 @@ export const createMedicacionRoutes = (
   // Consultar medicaciones por internación
   router.get('/internacion/:internacionId', controller.buscarPorInternacion);
 
-  // Actualizar una medicación
-  router.put('/:id', controller.actualizar);
+  // Actualizar una medicación: solo Médico; no se reasigna autor ni internación
+  router.put(
+    '/:id',
+    guardas.soloMedico,
+    quitarDelBody('id', 'profesionalId', 'internacionId'),
+    controller.actualizar
+  );
 
   return router;
 };

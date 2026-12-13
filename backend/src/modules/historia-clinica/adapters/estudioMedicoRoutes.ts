@@ -1,16 +1,21 @@
 import { Router } from 'express';
 import { EstudioMedicoController } from './EstudioMedicoController';
+import type { GuardasRutaPaciente } from './guardasPaciente';
 
 export function createEstudioMedicoRoutes(
-  controller: EstudioMedicoController
+  controller: EstudioMedicoController,
+  guardas: GuardasRutaPaciente
 ): Router {
   const router = Router();
 
-  router.get('/paciente/:pacienteId', controller.getByPaciente);
-  router.get('/:id', controller.getById);
-  router.post('/', controller.create);
-  router.put('/:id', controller.update);
-  router.delete('/:id', controller.delete);
+  // Sesión + rol + profesional vinculado; después, relación asistencial con el paciente
+  router.use(...guardas.base);
+
+  router.get('/paciente/:pacienteId', guardas.porParam, controller.getByPaciente);
+  router.get('/:id', guardas.porRecurso, controller.getById);
+  router.post('/', guardas.porBody, controller.create);
+  router.put('/:id', guardas.porRecurso, controller.update);
+  router.delete('/:id', guardas.porRecurso, controller.delete);
 
   return router;
 }

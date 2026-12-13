@@ -21,13 +21,3 @@ export const mensajeError = (error, porDefecto = 'Ocurrió un error inesperado')
   return error.response.data?.error || error.response.data?.mensaje || porDefecto
 }
 
-// Id de usuario que el backend registra en el historial (camas, altas). El login devuelve
-// el usuario de IAM; si su id no es numérico se usa el de sistema (1), como hacían las vistas.
-export const usuarioIdActual = () => {
-  try {
-    const id = Number(JSON.parse(localStorage.getItem('usuario') || 'null')?.id)
-    return Number.isInteger(id) && id > 0 ? id : 1
-  } catch {
-    return 1
-  }
-}

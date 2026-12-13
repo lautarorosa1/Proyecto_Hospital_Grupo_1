@@ -22,11 +22,11 @@ export interface ICamaRepository {
   asignar(input: {
     camaId: number;
     pacienteId: number;
-    usuarioId: number;
+    usuarioId: string;
   }): Promise<ResultadoCambioCama>;
   cambiarEstado(input: {
     camaId: number;
     estadoNuevo: EstadoCama;
-    usuarioId: number;
+    usuarioId: string;
   }): Promise<ResultadoCambioCama>;
 }
